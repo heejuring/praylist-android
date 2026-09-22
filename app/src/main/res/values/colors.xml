@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- XML 리소스에서만 필요한 색(창 배경·런처 아이콘 배경). 화면 색은 Color.kt 를 쓴다. -->
+<resources>
+    <color name="ivory">#FFFDF8</color>
+    <color name="ic_launcher_background">#FFFDF8</color>
+</resources>

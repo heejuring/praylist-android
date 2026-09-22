@@ -1,0 +1,96 @@
+# 파일 목적: detekt 규칙 중 프로젝트가 기본값과 다르게 쓰는 것만 적는다(buildUponDefaultConfig = true).
+# 핵심: 기획서 08 "모든 public 심볼에 KDoc 필수"를 CI에서 강제한다. 서버 저장소와 같은 규칙에
+# Compose(컴포저블 함수는 대문자 시작, @Preview는 private) 예외를 더했다.
+
+comments:
+  active: true
+  UndocumentedPublicClass:
+    active: true
+    searchInNestedClass: true
+    searchInInnerClass: true
+    searchInInnerObject: true
+    searchInInnerInterface: true
+    searchInProtectedClass: true
+  UndocumentedPublicFunction:
+    active: true
+    searchProtectedFunction: true
+  UndocumentedPublicProperty:
+    active: true
+    searchProtectedProperty: true
+  OutdatedDocumentation:
+    active: true
+    matchTypeParameters: true
+    matchDeclarationsOrder: true
+    allowParamOnConstructorProperties: true
+  EndOfSentenceFormat:
+    active: false # 한국어 문장 끝 규칙과 맞지 않아 끈다.
+  CommentOverPrivateFunction:
+    active: false # private에도 "왜" 주석을 권장하므로 금지하지 않는다.
+  CommentOverPrivateProperty:
+    active: false
+
+naming:
+  active: true
+  FunctionNaming:
+    active: true
+    # 컴포저블은 관례상 대문자로 시작한다(HomeScreen). 테스트 함수는 한국어 백틱 문장 허용.
+    ignoreAnnotated: ['Composable', 'Test', 'ParameterizedTest']
+  TopLevelPropertyNaming:
+    active: true
+    # 테마 색·타이포 상수는 PascalCase(FreshGreen)로 쓴다. Compose 공식 샘플 관례.
+    constantPattern: '[A-Z][A-Za-z0-9]*|[A-Z][_A-Z0-9]*'
+    propertyPattern: '[A-Za-z][_A-Za-z0-9]*'
+
+style:
+  active: true
+  MagicNumber:
+    active: true
+    ignoreNumbers: ['-1', '0', '1', '2']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: true
+    # dp · sp 같은 레이아웃 수치는 컴포저블 안에서 그대로 쓰는 것이 Compose 관례다.
+    ignoreAnnotated: ['Composable', 'Preview']
+  ForbiddenComment:
+    active: true
+    comments:
+      - reason: 'TODO/FIXME에는 이슈 번호를 붙이세요. 예: // TODO(#12): 설명'
+        value: 'TODO:'
+      - reason: 'TODO/FIXME에는 이슈 번호를 붙이세요. 예: // FIXME(#12): 설명'
+        value: 'FIXME:'
+  MaxLineLength:
+    active: true
+    maxLineLength: 140
+    excludeCommentStatements: true
+  ReturnCount:
+    active: true
+    max: 3
+  UnusedPrivateMember:
+    active: true
+    # @Preview 함수는 private이지만 Android Studio가 호출하므로 미사용으로 보지 않는다.
+    ignoreAnnotated: ['Preview']
+  WildcardImport:
+    active: true
+
+complexity:
+  active: true
+  LongMethod:
+    active: true
+    threshold: 80 # 컴포저블은 선언형이라 길어지기 쉽다. 기본(60)보다 조금 넉넉히.
+    ignoreAnnotated: ['Preview']
+  LongParameterList:
+    active: true
+    functionThreshold: 8 # 컴포저블은 상태 + 이벤트 콜백을 많이 받는다.
+    constructorThreshold: 8
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    active: true
+    thresholdInFiles: 15
+    thresholdInClasses: 15
+    ignoreAnnotatedFunctions: ['Test', 'Preview']
+
+performance:
+  active: true
+  SpreadOperator:
+    active: false

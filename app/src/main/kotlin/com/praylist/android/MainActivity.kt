@@ -1,0 +1,44 @@
+/*
+ * 파일 목적: 앱의 유일한 액티비티. Compose 트리를 띄우는 껍데기 역할만 한다.
+ *
+ * 이 파일이 존재하는 이유:
+ *  - 단일 액티비티 구조(Single-Activity): 화면 이동은 액티비티 전환이 아니라 Navigation Compose가
+ *    Composable을 바꿔 끼우는 방식으로 한다. 상태 관리와 애니메이션이 단순해진다.
+ *  - Sprint 1에서 여기의 임시 화면을 PraylistNavHost(온보딩 S1 → 홈 S2 ...)로 교체한다.
+ */
+package com.praylist.android
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import com.praylist.android.ui.home.HomePlaceholderScreen
+import com.praylist.android.ui.theme.PraylistTheme
+import dagger.hilt.android.AndroidEntryPoint
+
+/**
+ * 앱의 진입 액티비티.
+ *
+ * [AndroidEntryPoint]가 있어야 이 액티비티(와 그 안의 Composable)에서 `hiltViewModel()`로
+ * Hilt가 만든 ViewModel을 받을 수 있다.
+ */
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    /**
+     * 액티비티 생성 시 Compose 콘텐츠를 설정한다.
+     *
+     * [enableEdgeToEdge]는 상태 바·내비게이션 바 뒤까지 콘텐츠를 그리게 한다(Android 15부터 기본 동작).
+     * 시스템 바 영역과 겹치지 않게 하는 여백 처리는 각 화면의 Scaffold가 담당한다.
+     *
+     * @param savedInstanceState 프로세스 재생성 시 복원할 상태. Compose가 rememberSaveable로 처리하므로 직접 쓰지 않는다.
+     */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            PraylistTheme {
+                HomePlaceholderScreen()
+            }
+        }
+    }
+}

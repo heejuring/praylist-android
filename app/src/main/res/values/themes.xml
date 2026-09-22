@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  XML 테마는 Compose가 그려지기 전(앱 시작 직후 첫 프레임)의 창 배경색만 담당한다.
+  실제 화면 색·서체는 ui/theme/Theme.kt 의 PraylistTheme가 결정한다.
+  창 배경을 아이보리로 맞춰 두어 앱이 뜨는 순간 흰 화면이 번쩍이지 않게 한다.
+-->
+<resources>
+    <style name="Theme.Praylist" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ivory</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

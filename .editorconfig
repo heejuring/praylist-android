@@ -1,0 +1,29 @@
+# 편집기 공통 서식. ktlint도 이 파일을 읽는다.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{kt,kts}]
+max_line_length = 140
+ktlint_code_style = android_studio
+# 서버 저장소와 동일하게 후행 쉼표를 허용한다. 인자를 추가할 때 diff가 한 줄로 끝나고 순서 바꾸기가 쉽다.
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+# 컴포저블 함수명(대문자 시작)을 ktlint가 오류로 잡지 않도록 Compose 규칙을 켠다.
+ktlint_function_naming_ignore_when_annotated_with = Composable, Preview
+ktlint_function_signature_rule_force_multiline_when_parameter_count_greater_or_equal_than = unset
+
+[*.{yml,yaml,json,toml}]
+indent_size = 2
+
+[*.xml]
+indent_size = 4
+
+[*.md]
+trim_trailing_whitespace = false

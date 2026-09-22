@@ -1,0 +1,55 @@
+# 파일 목적: PR과 main/dev 푸시마다 앱 코드를 자동 검증한다. (기획서 08 "브랜치·배포")
+# 통과 조건 = ktlint(서식) + detekt(주석 규칙 포함) + 단위 테스트 + 디버그 APK 빌드.
+# 서명된 릴리스 AAB 생성은 Sprint 6에서 별도 워크플로(release.yml)로 추가한다.
+
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: lint · detekt · test · assembleDebug
+    runs-on: ubuntu-latest # Android SDK가 기본 탑재되어 있다.
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 21 설정
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Gradle 설정 (의존성 캐시 포함)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 서식 · 정적 분석
+        run: ./gradlew ktlintCheck detekt --no-daemon
+
+      - name: 단위 테스트
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: 디버그 APK 빌드
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: detekt 리포트를 코드 스캔 탭에 업로드
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: app/build/reports/detekt/detekt.sarif
+        continue-on-error: true
+
+      - name: 디버그 APK 보관 (테스터 배포용)
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

@@ -1,0 +1,68 @@
+# 파일 목적: 버전 카탈로그. 모든 플러그인·라이브러리 버전을 이 한 파일에서 관리한다.
+# 라이브러리를 추가할 때는 "왜 필요한지"를 옆에 한 줄로 남긴다. (기획서 08 코드 규칙)
+#
+# 버전 선택 근거 (2026-09-22 기준, 모두 당시 안정판):
+#  - AGP 9.4.1: Android Studio 2026.1과 호환되는 최신 안정판. Kotlin 내장 지원.
+#  - Compose BOM 2026.09.00: Compose 라이브러리 묶음 버전. 개별 버전을 적지 않아도 서로 맞는 조합이 보장된다.
+#  - Hilt 2.60.1 + KSP 2.3.12: 애노테이션 처리는 kapt 대신 KSP(빌드 2배 빠르고 AGP 9 내장 Kotlin과 호환).
+
+[versions]
+agp = "9.4.1"
+# AGP 9는 Kotlin 컴파일을 내장하지만, Compose 컴파일러 플러그인은 여전히 Kotlin 버전과 짝을 맞춰 별도로 적용해야 한다.
+# 서버 저장소와 같은 2.3.21(Spring Boot 4.1 BOM 기준)로 맞춰 두 저장소의 Kotlin 문법·표준 라이브러리를 통일한다.
+kotlin = "2.3.21"
+ksp = "2.3.12"
+hilt = "2.60.1"
+hiltNavigationCompose = "1.4.0"
+composeBom = "2026.09.00"
+activityCompose = "1.13.0"
+lifecycle = "2.11.0"
+navigationCompose = "2.10.1"
+coreKtx = "1.19.0"
+coroutines = "1.10.2"
+junitJupiter = "5.13.4"
+mockk = "1.14.11"
+turbine = "1.2.1"
+detekt = "1.23.8"
+ktlint = "14.2.0"
+
+[libraries]
+# ---- AndroidX 기본 ----
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }              # Kotlin 확장 함수(Context 등)
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" } # setContent { }
+androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" } # collectAsStateWithLifecycle
+androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" } # viewModel()
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" } # 화면 이동 + 딥링크
+
+# ---- Compose (BOM이 개별 버전을 결정) ----
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }                 # @Preview 렌더링(debug 전용)
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }             # Material 3 컴포넌트
+
+# ---- DI ----
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
+hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" } # hiltViewModel()
+
+# ---- 비동기 ----
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+
+# ---- 테스트 ----
+junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junitJupiter" }  # 단위 테스트(JUnit 5)
+junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
+mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }                                    # Kotlin 친화 목 라이브러리
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }                      # Flow 테스트
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }

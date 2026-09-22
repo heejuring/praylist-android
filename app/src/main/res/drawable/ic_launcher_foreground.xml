@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  런처 아이콘 전경: 프레이리스트 로고(기획서 확정안). 둥근 바 3줄(그린·피치·버터, 길이 다르게),
+  첫 줄 체크박스에 ✓(응답받은 기도), -4° 기울임. 108dp 캔버스 중 안전 영역(중앙 66dp)에 그린다.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-4">
+        <!-- 1행: 체크된 원 + 그린 바 -->
+        <path
+            android:fillColor="#7CC98F"
+            android:pathData="M36,38 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+        <path
+            android:pathData="M33.6,38 l1.8,1.9 3.6,-4"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.8" />
+        <path
+            android:fillColor="#7CC98F"
+            android:pathData="M45,34 h30 a4,4 0 0,1 0,8 h-30 a4,4 0 0,1 0,-8 z" />
+        <!-- 2행: 빈 원(피치 테두리) + 피치 바 -->
+        <path
+            android:pathData="M36,54 m-4.6,0 a4.6,4.6 0 1,0 9.2,0 a4.6,4.6 0 1,0 -9.2,0"
+            android:strokeColor="#F09A66"
+            android:strokeWidth="2" />
+        <path
+            android:fillColor="#FFAD7E"
+            android:pathData="M45,50 h22 a4,4 0 0,1 0,8 h-22 a4,4 0 0,1 0,-8 z" />
+        <!-- 3행: 빈 원(버터 테두리) + 버터 바 -->
+        <path
+            android:pathData="M36,70 m-4.6,0 a4.6,4.6 0 1,0 9.2,0 a4.6,4.6 0 1,0 -9.2,0"
+            android:strokeColor="#F0BE55"
+            android:strokeWidth="2" />
+        <path
+            android:fillColor="#FFDF80"
+            android:pathData="M45,66 h26 a4,4 0 0,1 0,8 h-26 a4,4 0 0,1 0,-8 z" />
+        <!-- 골드 반짝임 -->
+        <path
+            android:fillColor="#FFC94A"
+            android:pathData="M79,28 l1.2,3.3 3.3,1.2 -3.3,1.2 -1.2,3.3 -1.2,-3.3 -3.3,-1.2 3.3,-1.2 z" />
+    </group>
+</vector>
