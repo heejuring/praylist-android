@@ -9,7 +9,8 @@ build/
 *.aab
 *.ap_
 *.dex
-local.properties          # SDK 경로. 개발자마다 다르므로 커밋하지 않는다.
+# SDK 경로·구글 클라이언트 ID·서버 주소. 개발자마다 다르므로 커밋하지 않는다. (주석은 패턴과 같은 줄에 두면 안 된다)
+local.properties
 captures/
 .externalNativeBuild/
 .cxx/
@@ -19,7 +20,8 @@ lint-report.html
 *.jks
 *.keystore
 keystore.properties
-google-services.json      # Firebase 설정. Sprint 4에 CI 시크릿으로 주입
+# Firebase 설정. Sprint 4에 CI 시크릿으로 주입
+google-services.json
 
 # IDE
 .idea/
