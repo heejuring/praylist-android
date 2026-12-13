@@ -3,12 +3,14 @@
   파일 목적: 앱의 신원(패키지·아이콘·이름)과 시스템에 알리는 구성 요소(액티비티·권한)를 선언한다.
 
   권한은 필요한 스프린트에서 추가한다(최소 권한 원칙):
-   - INTERNET: 서버 통신. Sprint 1.
+   - INTERNET: 서버 통신·구글 로그인. Sprint 1 (추가됨).
    - POST_NOTIFICATIONS(Android 13+): 푸시·리마인더. Sprint 4.
    - SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM: 리마인더 정확 알람. Sprint 4.
    - 카메라·저장소 권한은 사진 선택기(Photo Picker)를 쓰므로 필요 없다. Sprint 2.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".PraylistApplication"
@@ -16,10 +18,12 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Praylist">
+        android:theme="@style/Theme.Praylist"
+        android:usesCleartextTraffic="${usesCleartextTraffic}">
         <!--
           allowBackup=false: 기도제목은 민감한 개인 데이터다. 기기 자동 백업으로 다른 기기·클라우드에
           복사되지 않게 한다. 데이터의 원본은 서버에 있으므로 로그인만 하면 복구된다.
+          usesCleartextTraffic: 디버그만 true(PC 로컬 서버가 HTTP). app/build.gradle.kts 의 manifestPlaceholders 가 정한다.
         -->
 
         <activity

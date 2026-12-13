@@ -2,6 +2,7 @@
  * 파일 목적: :app 모듈의 빌드 정의. SDK 버전, 빌드 타입, 의존성이 여기 있다.
  * 버전 숫자는 gradle/libs.versions.toml 에서만 바꾼다.
  */
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -9,7 +10,26 @@ plugins {
     alias(libs.plugins.compose.compiler) // Compose 컴파일러. Kotlin 버전(libs.versions.kotlin)과 반드시 동일해야 한다.
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.kotlin.serialization)
 }
+
+// 로그인 키와 서버 주소는 local.properties(Git 제외)에서 읽는다. 파일이나 키가 없으면(CI) 빈 값으로 빌드만 된다.
+// 키 이름: google.webClientId, api.baseUrl, privacy.url, support.email
+val localProperties =
+    Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) file.inputStream().use(::load)
+    }
+
+fun localProperty(key: String, default: String = ""): String = localProperties.getProperty(key, default)
+
+// 릴리스 서명 정보는 keystore.properties(Git 제외)에서 읽는다. 파일이 없으면(CI) 서명 없이 빌드만 된다(Sprint 6).
+// 키 이름: storeFile, storePassword, keyAlias, keyPassword
+val keystoreFile = rootProject.file("keystore.properties")
+val keystoreProperties =
+    Properties().apply {
+        if (keystoreFile.exists()) keystoreFile.inputStream().use(::load)
+    }
 
 android {
     namespace = "com.praylist.android"
@@ -25,6 +45,23 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // 구글 웹 클라이언트 ID는 비밀이 아닌 공개 식별자다(APK 안에 들어가는 것이 정상). 서버 application.yml 의 값과 같아야 한다.
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${localProperty("google.webClientId")}\"")
+        // 마이 화면의 개인정보처리방침 주소·문의 메일(Sprint 6 에 정한다). 비어 있으면 그 줄을 숨긴다.
+        buildConfigField("String", "PRIVACY_POLICY_URL", "\"${localProperty("privacy.url")}\"")
+        buildConfigField("String", "SUPPORT_EMAIL", "\"${localProperty("support.email")}\"")
+    }
+
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -33,12 +70,20 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // 서명 설정은 Sprint 6(스토어 준비)에서 CI 시크릿 기반으로 추가한다. 로컬에는 키를 두지 않는다.
+            // 운영 서버 주소(Sprint 6 에 도메인을 정하면 바꾼다). 릴리스는 HTTPS 만 허용한다.
+            buildConfigField("String", "API_BASE_URL", "\"${localProperty("api.releaseBaseUrl", "https://api.praylist.app/")}\"")
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
+            if (keystoreFile.exists()) signingConfig = signingConfigs.getByName("release")
         }
         debug {
             // 디버그 빌드는 패키지명을 다르게 해 같은 폰에 스토어 버전과 나란히 설치할 수 있게 한다.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // 기본값은 USB로 연결한 폰에서 `adb reverse tcp:8080 tcp:8080` 후 PC의 로컬 서버에 붙는 주소.
+            // 같은 와이파이의 PC IP(예: http://192.168.0.10:8080/)를 local.properties 의 api.baseUrl 에 적어도 된다.
+            buildConfigField("String", "API_BASE_URL", "\"${localProperty("api.baseUrl", "http://localhost:8080/")}\"")
+            // 로컬 서버는 HTTPS가 아니므로 디버그 빌드에서만 평문 HTTP를 허용한다.
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
     }
 
@@ -58,7 +103,7 @@ android {
     buildFeatures {
         // Compose 사용 선언. 컴파일러 플러그인은 plugins 블록의 compose.compiler가 담당한다.
         compose = true
-        // BuildConfig 클래스 생성(서버 URL 등 빌드별 상수를 넣기 위해 Sprint 1부터 사용).
+        // BuildConfig 클래스 생성(서버 주소·로그인 키 같은 빌드별 상수).
         buildConfig = true
     }
 
@@ -66,6 +111,8 @@ android {
         unitTests {
             // Compose Preview·리소스 접근이 필요한 단위 테스트를 위해.
             isIncludeAndroidResources = true
+            // android.util.Log 같은 프레임워크 호출이 JVM 단위 테스트에서 예외 대신 기본값을 돌려주게 한다.
+            isReturnDefaultValues = true
             // JUnit 5(Jupiter)로 단위 테스트를 돌린다. 기본은 JUnit 4라 이 설정이 없으면 테스트가 발견되지 않는다.
             all { it.useJUnitPlatform() }
         }
@@ -92,6 +139,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.core)
     debugImplementation(libs.androidx.compose.ui.tooling) // @Preview는 디버그 빌드에서만 필요
 
     // ---- DI (Hilt) ----
@@ -102,12 +150,25 @@ dependencies {
     // ---- 비동기 ----
     implementation(libs.kotlinx.coroutines.android)
 
+    // ---- 로그인 (구글 Credential Manager) ----
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
+
+    // ---- 서버 통신 · 저장 ----
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.kotlinx.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.datastore.preferences)
+
     // ---- 단위 테스트 (JVM) ----
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.mockk)
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockwebserver)
 
     // ---- UI 테스트 (기기/에뮬레이터) ----
     androidTestImplementation(platform(libs.androidx.compose.bom))

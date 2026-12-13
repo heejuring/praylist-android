@@ -63,3 +63,10 @@ val ButterSoft = Color(0xFFFFF9E6)
 
 /** 오류·삭제 등 파괴적 동작. 팔레트 밖 색이지만 경고에는 빨강이 관례라 유지한다. */
 val Danger = Color(0xFFD9534F)
+
+// ---- 소셜 로그인 버튼 (각 회사 브랜드 가이드) ----
+/** 구글 "Sign in with Google" 흰 버튼의 테두리 색(구글 가이드). */
+val GoogleBorder = Color(0xFF747775)
+
+/** 구글 버튼 글자 색(구글 가이드). */
+val GoogleLabel = Color(0xFF1F1F1F)

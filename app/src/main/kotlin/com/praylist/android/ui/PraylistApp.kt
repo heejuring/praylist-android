@@ -1,0 +1,188 @@
+/*
+ * 파일 목적: 앱의 최상위 화면. 로그인 상태에 따라 로그인 화면과 메인 화면(하단 탭 4개 + ➕) 중 하나를 보여 준다.
+ *
+ * 이 파일이 존재하는 이유:
+ *  - 로그인 여부는 TokenStore 한곳에서만 정한다. 이 화면은 그 값을 구독할 뿐이라, 로그인·로그아웃·
+ *    재발급 실패 어디서 토큰이 바뀌어도 화면이 자동으로 맞춰진다.
+ *  - 기획서 03 "화면 구조": 하단 탭 홈·친구·응답·마이 + 가운데 ➕ 작성. 상세·작성은 탭 위에 쌓이는 전체 화면.
+ */
+package com.praylist.android.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.praylist.android.R
+import com.praylist.android.ui.answered.AnsweredRoute
+import com.praylist.android.ui.friends.FriendsPlaceholderScreen
+import com.praylist.android.ui.home.HomeRoute
+import com.praylist.android.ui.login.LoginRoute
+import com.praylist.android.ui.my.MyRoute
+import com.praylist.android.ui.prayer.PrayerDetailRoute
+import com.praylist.android.ui.prayer.PrayerEditorRoute
+import kotlinx.serialization.Serializable
+
+/** 홈(오늘의 기도) 탭 경로. */
+@Serializable
+object HomeDestination
+
+/** 친구 탭 경로(Sprint 3 전까지 안내 화면). */
+@Serializable
+object FriendsDestination
+
+/** 응답 보관함 탭 경로. */
+@Serializable
+object AnsweredDestination
+
+/** 마이 탭 경로. */
+@Serializable
+object MyDestination
+
+/**
+ * 기도제목 상세 화면 경로.
+ *
+ * @property prayerId 보여 줄 기도제목 UUID. PrayerDetailViewModel 이 SavedStateHandle 에서 꺼낸다.
+ */
+@Serializable
+data class PrayerDetailDestination(val prayerId: String)
+
+/**
+ * 기도제목 작성·편집 화면 경로.
+ *
+ * @property prayerId 편집할 기도제목. null 이면 새로 작성.
+ */
+@Serializable
+data class PrayerEditorDestination(val prayerId: String? = null)
+
+/**
+ * 앱 최상위 Composable. MainActivity가 테마 안에서 띄운다.
+ *
+ * @param viewModel 로그인 상태.
+ */
+@Composable
+fun PraylistApp(viewModel: SessionViewModel = hiltViewModel()) {
+    val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
+    when (isLoggedIn) {
+        true -> MainScaffold(onLogout = viewModel::logout)
+        false -> LoginRoute()
+        // 첫 읽기 전: 시작 화면과 같은 아이보리만 칠한다.
+        null -> Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+    }
+}
+
+/** 하단 탭 하나의 정의. */
+private data class Tab(val destination: Any, val icon: ImageVector, val labelRes: Int)
+
+private val tabs =
+    listOf(
+        Tab(HomeDestination, Icons.Filled.Home, R.string.tab_home),
+        Tab(FriendsDestination, Icons.Filled.Favorite, R.string.tab_friends),
+        Tab(AnsweredDestination, Icons.Filled.CheckCircle, R.string.tab_answered),
+        Tab(MyDestination, Icons.Filled.Person, R.string.tab_my),
+    )
+
+/** 로그인한 뒤의 화면: 탭 4개 + 가운데 ➕. 로그아웃하면 이 NavHost가 통째로 사라져 이동 기록도 함께 지워진다. */
+@Composable
+private fun MainScaffold(onLogout: () -> Unit) {
+    val navController = rememberNavController()
+    val backStack by navController.currentBackStackEntryAsState()
+    val onTab = tabs.any { tab -> backStack?.destination?.hasRoute(tab.destination::class) == true }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = { if (onTab) BottomTabs(navController) },
+        floatingActionButton = {
+            if (onTab) {
+                FloatingActionButton(
+                    onClick = { navController.navigate(PrayerEditorDestination()) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_new_prayer))
+                }
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = HomeDestination,
+            modifier = Modifier.padding(innerPadding),
+        ) {
+            composable<HomeDestination> {
+                HomeRoute(onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) })
+            }
+            composable<FriendsDestination> { FriendsPlaceholderScreen() }
+            composable<AnsweredDestination> {
+                AnsweredRoute(onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) })
+            }
+            composable<MyDestination> { MyRoute(onLogout = onLogout) }
+            composable<PrayerDetailDestination> {
+                PrayerDetailRoute(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { id -> navController.navigate(PrayerEditorDestination(id)) },
+                )
+            }
+            composable<PrayerEditorDestination> {
+                PrayerEditorRoute(onClose = { navController.popBackStack() })
+            }
+        }
+    }
+}
+
+/** 하단 탭 바. 현재 탭은 그린으로 강조한다(기획서 12). */
+@Composable
+private fun BottomTabs(navController: NavHostController) {
+    val backStack by navController.currentBackStackEntryAsState()
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        tabs.forEach { tab ->
+            val selected = backStack?.destination?.hasRoute(tab.destination::class) == true
+            NavigationBarItem(
+                selected = selected,
+                onClick = {
+                    navController.navigate(tab.destination) {
+                        // 탭 간 이동은 뒤로 가기 스택을 쌓지 않고, 각 탭의 상태(스크롤 등)를 보존한다.
+                        popUpTo(HomeDestination) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Icon(tab.icon, contentDescription = null) },
+                label = { Text(stringResource(tab.labelRes)) },
+                colors =
+                NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+        }
+    }
+}

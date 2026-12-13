@@ -5,4 +5,14 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# Sprint 1: Retrofit/kotlinx.serialization DTO 관련 규칙은 라이브러리 도입 시 함께 추가한다.
+# kotlinx.serialization: @Serializable 클래스의 생성된 serializer 를 R8 이 지우지 않게 한다(공식 권장 규칙).
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.**
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
+-if @kotlinx.serialization.Serializable class **
+-keepclassmembers class <1> { static <1>$Companion Companion; }
+-if @kotlinx.serialization.Serializable class ** { static **$* *; }
+-keepclassmembers class <2>$<3> { kotlinx.serialization.KSerializer serializer(...); }
+-if @kotlinx.serialization.Serializable class ** { public static ** INSTANCE; }
+-keepclassmembers class <1> { public static <1> INSTANCE; kotlinx.serialization.KSerializer serializer(...); }

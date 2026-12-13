@@ -25,6 +25,12 @@ mockk = "1.14.11"
 turbine = "1.2.1"
 detekt = "1.23.8"
 ktlint = "14.2.0"
+credentials = "1.6.0"
+googleId = "1.2.1"
+retrofit = "3.0.0"
+okhttp = "5.5.0"
+kotlinxSerialization = "1.11.0"
+datastore = "1.2.1"
 
 [libraries]
 # ---- AndroidX 기본 ----
@@ -43,6 +49,7 @@ androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "u
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }             # Material 3 컴포넌트
+androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" } # 기본 아이콘(홈·추가·체크 등). material3 1.4+ 는 이걸 자동 포함하지 않는다
 
 # ---- DI ----
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
@@ -53,15 +60,29 @@ hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-com
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 
+# ---- 로그인 ----
+androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" } # 구글 로그인 창(Credential Manager)
+androidx-credentials-play-services = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" } # Android 13 이하 지원
+googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleId" } # 구글 ID 토큰 꺼내기
+
+# ---- 서버 통신 · 저장 ----
+retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }                  # REST API 인터페이스
+retrofit-kotlinx-serialization = { group = "com.squareup.retrofit2", name = "converter-kotlinx-serialization", version.ref = "retrofit" } # JSON ↔ data class
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }                          # HTTP 클라이언트
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" } # 리플렉션 없는 JSON
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" } # 로그인 토큰 보관
+
 # ---- 테스트 ----
 junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junitJupiter" }  # 단위 테스트(JUnit 5)
 junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }                                    # Kotlin 친화 목 라이브러리
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }                      # Flow 테스트
+mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }          # 가짜 HTTP 서버(토큰 재발급 테스트)
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" } # @Serializable 코드 생성
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }

@@ -4,7 +4,7 @@
  * 이 파일이 존재하는 이유:
  *  - 단일 액티비티 구조(Single-Activity): 화면 이동은 액티비티 전환이 아니라 Navigation Compose가
  *    Composable을 바꿔 끼우는 방식으로 한다. 상태 관리와 애니메이션이 단순해진다.
- *  - Sprint 1에서 여기의 임시 화면을 PraylistNavHost(온보딩 S1 → 홈 S2 ...)로 교체한다.
+ *  - 무엇을 보여 줄지(로그인 / 메인)는 ui/PraylistApp.kt 가 로그인 상태로 정한다.
  */
 package com.praylist.android
 
@@ -12,7 +12,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.praylist.android.ui.home.HomePlaceholderScreen
+import com.praylist.android.ui.PraylistApp
 import com.praylist.android.ui.theme.PraylistTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             PraylistTheme {
-                HomePlaceholderScreen()
+                PraylistApp()
             }
         }
     }
