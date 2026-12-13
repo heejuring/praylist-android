@@ -48,6 +48,11 @@ ui/theme/  피그마 컬러·타이포·모서리 토큰
 7. `TODO`/`FIXME`는 이슈 번호와 함께: `// TODO(#12): ...`
 8. 설계 결정은 `docs/adr/` 에 남깁니다.
 
+## 릴리스 · 스토어
+
+서명·AAB 빌드·Play Console 등록 순서는 [docs/release.md](docs/release.md), 스토어 문안과 데이터 보안 설문 답안은 [docs/store-listing.md](docs/store-listing.md) 에 있다.
+`keystore.properties`·`local.properties`·`app/google-services.json` 은 Git 에 넣지 않는다(각 파일의 키 이름은 `app/build.gradle.kts` 상단 주석 참조).
+
 ## 브랜치
 
 `main`(배포) ← `dev`(통합) ← `feature/이슈번호-설명`. PR 템플릿의 체크리스트를 채운 뒤 머지합니다.
