@@ -77,6 +77,7 @@ enum class PrayerStatus {
  * @property checkedToday 오늘 체크했는지(요청에 보낸 date 기준).
  * @property weekCheckCount 이번 주 체크 횟수.
  * @property totalCheckCount 전체 체크 횟수.
+ * @property media 업로드가 끝난 사진·영상(표시 순서). 없으면 빈 목록.
  */
 @Serializable
 data class Prayer(
@@ -95,7 +96,32 @@ data class Prayer(
     val checkedToday: Boolean,
     val weekCheckCount: Int,
     val totalCheckCount: Int,
+    val media: List<PrayerMedia> = emptyList(),
 )
+
+/** 미디어 종류. 서버 JSON 값은 소문자. */
+@Serializable
+enum class MediaKind {
+    /** 사진. */
+    @SerialName("image")
+    IMAGE,
+
+    /** 영상. */
+    @SerialName("video")
+    VIDEO,
+}
+
+/**
+ * 기도제목에 붙은 사진·영상 한 개.
+ *
+ * @property id 미디어 ID(삭제할 때).
+ * @property kind 종류.
+ * @property url 보여 줄 주소.
+ * @property contentType MIME.
+ * @property sizeBytes 크기.
+ */
+@Serializable
+data class PrayerMedia(val id: String, val kind: MediaKind, val url: String, val contentType: String, val sizeBytes: Long)
 
 /**
  * 작성 요청.

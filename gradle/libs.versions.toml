@@ -31,6 +31,9 @@ retrofit = "3.0.0"
 okhttp = "5.5.0"
 kotlinxSerialization = "1.11.0"
 datastore = "1.2.1"
+room = "2.8.5"
+coil = "3.4.0" # 3.5+ 는 Kotlin 2.4+ stdlib 를 요구해 Kotlin 2.3.21 과 충돌한다
+media3 = "1.11.1"
 
 [libraries]
 # ---- AndroidX 기본 ----
@@ -71,6 +74,16 @@ retrofit-kotlinx-serialization = { group = "com.squareup.retrofit2", name = "con
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }                          # HTTP 클라이언트
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" } # 리플렉션 없는 JSON
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" } # 로그인 토큰 보관
+room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }       # 기기 DB(SQLite): 오프라인 캐시
+room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }               # suspend DAO, Flow 조회
+room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }     # DAO 코드 생성(KSP)
+
+# ---- 사진 · 영상 ----
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }                 # AsyncImage
+coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }   # URL 로딩(OkHttp)
+coil-video = { group = "io.coil-kt.coil3", name = "coil-video", version.ref = "coil" }                     # 영상 첫 프레임 썸네일
+media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }        # 영상 재생
+media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }                      # PlayerView
 
 # ---- 테스트 ----
 junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junitJupiter" }  # 단위 테스트(JUnit 5)
@@ -83,6 +96,7 @@ mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", versi
 android-application = { id = "com.android.application", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" } # @Serializable 코드 생성
+room = { id = "androidx.room", version.ref = "room" } # DB 스키마를 JSON 으로 남겨 버전 간 이전(migration)을 검증
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }

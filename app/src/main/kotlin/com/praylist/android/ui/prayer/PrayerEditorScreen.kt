@@ -5,6 +5,10 @@
  */
 package com.praylist.android.ui.prayer
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,9 +23,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,6 +40,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,8 +52,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praylist.android.R
+import com.praylist.android.data.prayer.MediaKind
 import com.praylist.android.data.prayer.PrayerCategory
+import com.praylist.android.data.prayer.PrayerMedia
 import com.praylist.android.data.prayer.PrayerVisibility
+import com.praylist.android.ui.components.MediaItemUi
+import com.praylist.android.ui.components.MediaRow
+import com.praylist.android.ui.components.MediaViewerDialog
 import com.praylist.android.ui.theme.FreshGreen
 import com.praylist.android.ui.theme.GreenDeep
 import com.praylist.android.ui.theme.Mint
@@ -69,6 +83,9 @@ fun PrayerEditorRoute(onClose: () -> Unit, viewModel: PrayerEditorViewModel = hi
         onContentChange = viewModel::setContent,
         onCategoryChange = viewModel::setCategory,
         onVisibilityChange = viewModel::setVisibility,
+        onAddMedia = viewModel::addMedia,
+        onRemovePending = viewModel::removePending,
+        onRemoveExisting = viewModel::removeExisting,
         onSave = viewModel::save,
         onClose = onClose,
     )
@@ -82,6 +99,9 @@ fun PrayerEditorRoute(onClose: () -> Unit, viewModel: PrayerEditorViewModel = hi
  * @param onContentChange 내용 변경.
  * @param onCategoryChange 분류 변경.
  * @param onVisibilityChange 공개 범위 변경.
+ * @param onAddMedia 사진 선택기에서 고른 파일들.
+ * @param onRemovePending 아직 안 올린 첨부 삭제.
+ * @param onRemoveExisting 서버에 있는 첨부 삭제(저장 때 반영).
  * @param onSave 저장.
  * @param onClose 닫기.
  */
@@ -92,6 +112,9 @@ fun PrayerEditorScreen(
     onContentChange: (String) -> Unit,
     onCategoryChange: (PrayerCategory) -> Unit,
     onVisibilityChange: (PrayerVisibility) -> Unit,
+    onAddMedia: (List<Uri>) -> Unit,
+    onRemovePending: (Uri) -> Unit,
+    onRemoveExisting: (String) -> Unit,
     onSave: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -139,9 +162,17 @@ fun PrayerEditorScreen(
             )
             CategoryRow(uiState.category, onCategoryChange)
             VisibilityRow(uiState.visibility, onVisibilityChange)
+            MediaSection(uiState, onAddMedia, onRemovePending, onRemoveExisting)
             if (uiState.saveFailed) {
                 Text(
                     text = stringResource(R.string.save_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (uiState.mediaFailed) {
+                Text(
+                    text = stringResource(R.string.editor_media_upload_failed),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -155,10 +186,76 @@ fun PrayerEditorScreen(
             colors = ButtonDefaults.buttonColors(containerColor = FreshGreen, contentColor = Color.White),
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(52.dp),
         ) {
-            Text(text = stringResource(R.string.editor_save), style = MaterialTheme.typography.labelLarge)
+            val label =
+                uiState.uploadProgress?.let { (done, total) -> stringResource(R.string.editor_media_uploading, done + 1, total) }
+                    ?: stringResource(R.string.editor_save)
+            Text(text = label, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
+
+/** 첨부 섹션: 서버에 있는 것 + 아직 안 올린 것 썸네일, 끝에 ＋ 버튼. 탭하면 전체 화면 보기. */
+@Composable
+private fun MediaSection(
+    uiState: PrayerEditorUiState,
+    onAddMedia: (List<Uri>) -> Unit,
+    onRemovePending: (Uri) -> Unit,
+    onRemoveExisting: (String) -> Unit,
+) {
+    var viewing by remember { mutableStateOf<MediaItemUi?>(null) }
+    // 사진 선택기(Photo Picker): 권한 없이 사용자가 고른 파일만 받는다(기획서 07). 여러 장 선택은 최대 개수를 넘긴다.
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(PrayerEditorUiState.MAX_MEDIA)) { uris ->
+            if (uris.isNotEmpty()) onAddMedia(uris)
+        }
+    val existing = uiState.existingMedia.map { it.toUi() }
+    val pending = uiState.pendingUris.map { MediaItemUi(key = it.toString(), source = it.toString(), isVideo = false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel(stringResource(R.string.editor_media_label, PrayerEditorUiState.MAX_MEDIA))
+        MediaRow(
+            items = existing + pending,
+            onClick = { viewing = it },
+            onRemove = { item ->
+                if (existing.any { it.key == item.key }) onRemoveExisting(item.key) else onRemovePending(Uri.parse(item.source))
+            },
+            trailing =
+            if (uiState.remainingSlots > 0) {
+                {
+                    AddMediaButton(
+                        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                    )
+                }
+            } else {
+                null
+            },
+        )
+    }
+    viewing?.let { MediaViewerDialog(item = it, onDismiss = { viewing = null }) }
+}
+
+/** ＋ 사각 버튼(썸네일과 같은 크기). */
+@Composable
+private fun AddMediaButton(onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier =
+        Modifier
+            .size(84.dp)
+            .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
+            .border(1.5.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick),
+    ) {
+        Icon(
+            Icons.Filled.Add,
+            contentDescription = stringResource(R.string.editor_media_add),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** 서버 미디어 → 화면 모델. */
+internal fun PrayerMedia.toUi() = MediaItemUi(key = id, source = url, isVideo = kind == MediaKind.VIDEO)
 
 /** 분류 선택: 개인(그린) / 중보(피치). */
 @Composable
@@ -274,6 +371,9 @@ private fun PrayerEditorPreview() {
             onContentChange = {},
             onCategoryChange = {},
             onVisibilityChange = {},
+            onAddMedia = {},
+            onRemovePending = {},
+            onRemoveExisting = {},
             onSave = {},
             onClose = {},
         )

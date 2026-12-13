@@ -11,6 +11,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.room)
 }
 
 // 로그인 키와 서버 주소는 local.properties(Git 제외)에서 읽는다. 파일이나 키가 없으면(CI) 빈 값으로 빌드만 된다.
@@ -118,6 +119,11 @@ android {
         }
     }
 
+    room {
+        // DB 스키마 버전별 JSON. 저장소에 넣어 두고, 스키마를 바꿀 때 이전 버전과 비교해 migration 을 쓴다.
+        schemaDirectory("$projectDir/schemas")
+    }
+
     packaging {
         resources {
             // 여러 라이브러리가 같은 라이선스 파일을 포함해 충돌하는 것을 막는다.
@@ -161,6 +167,16 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+
+    // ---- 사진 · 영상 ----
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.video)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
 
     // ---- 단위 테스트 (JVM) ----
     testImplementation(libs.junit.jupiter)

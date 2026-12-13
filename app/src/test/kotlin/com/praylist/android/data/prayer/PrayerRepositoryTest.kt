@@ -7,6 +7,7 @@
 package com.praylist.android.data.prayer
 
 import com.praylist.android.data.auth.TokenStore
+import com.praylist.android.data.media.MediaApi
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -15,6 +16,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -24,6 +26,8 @@ import org.junit.jupiter.api.Test
 
 class PrayerRepositoryTest {
     private val api = mockk<PrayerApi>()
+    private val mediaApi = mockk<MediaApi>()
+    private val dao = FakePrayerDao()
     private val tokenStore = mockk<TokenStore>()
 
     // 2026-12-14 (일) 정오, 한국 시간. today() 가 이 날짜를 돌려준다.
@@ -33,7 +37,45 @@ class PrayerRepositoryTest {
     @BeforeEach
     fun setUp() {
         coEvery { tokenStore.userId() } returns "user-1"
-        repository = PrayerRepository(api, tokenStore, clock)
+        repository = PrayerRepository(api, mediaApi, dao, Json { ignoreUnknownKeys = true }, tokenStore, clock)
+    }
+
+    @Test
+    fun `서버에서 읽은 목록은 디스크 캐시에도 남고, 다음 저장소는 서버 전에 그 캐시부터 보여 준다`() = runTest {
+        stubLists(praying = listOf(prayer("a")), answered = listOf(prayer("z", status = PrayerStatus.ANSWERED)))
+        repository.refresh()
+        assertEquals(setOf("a", "z"), dao.rows.keys)
+
+        // 앱을 다시 켠 상황: 새 저장소 인스턴스, 서버는 꺼져 있다.
+        val offline = PrayerRepository(api, mediaApi, dao, Json { ignoreUnknownKeys = true }, tokenStore, clock)
+        coEvery { api.list(any(), any()) } throws IOException("offline")
+        runCatching { offline.refresh() }
+
+        assertEquals(listOf("a"), offline.praying.value!!.map { it.id })
+        assertEquals(listOf("z"), offline.answered.value!!.map { it.id })
+    }
+
+    @Test
+    fun `로그아웃하면 디스크 캐시도 비운다`() = runTest {
+        stubLists(praying = listOf(prayer("a")))
+        repository.refresh()
+
+        repository.clear()
+
+        assertTrue(dao.rows.isEmpty())
+        assertNull(repository.praying.value)
+    }
+
+    @Test
+    fun `첨부를 지우면 캐시의 기도제목에서도 바로 빠진다`() = runTest {
+        val media = PrayerMedia("m1", MediaKind.IMAGE, "http://x/media/m1.img", "image/jpeg", 10)
+        stubLists(praying = listOf(prayer("a").copy(media = listOf(media))))
+        repository.refresh()
+        coEvery { mediaApi.delete("a", "m1") } returns Unit
+
+        repository.deleteMedia("a", "m1")
+
+        assertTrue(repository.cached("a")!!.media.isEmpty())
     }
 
     @Test

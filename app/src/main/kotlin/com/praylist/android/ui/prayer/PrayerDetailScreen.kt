@@ -61,6 +61,9 @@ import com.praylist.android.data.prayer.PrayerStatus
 import com.praylist.android.ui.components.AnsweredTag
 import com.praylist.android.ui.components.CategoryTag
 import com.praylist.android.ui.components.CheckCircle
+import com.praylist.android.ui.components.MediaItemUi
+import com.praylist.android.ui.components.MediaRow
+import com.praylist.android.ui.components.MediaViewerDialog
 import com.praylist.android.ui.home.samplePrayer
 import com.praylist.android.ui.theme.Butter
 import com.praylist.android.ui.theme.ButterDeep
@@ -239,6 +242,16 @@ private fun PrayerBody(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (prayer.media.isNotEmpty()) {
+            var viewing by remember { mutableStateOf<MediaItemUi?>(null) }
+            Text(
+                stringResource(R.string.detail_media_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            MediaRow(items = prayer.media.map { it.toUi() }, onClick = { viewing = it })
+            viewing?.let { MediaViewerDialog(item = it, onDismiss = { viewing = null }) }
+        }
         prayer.content?.takeIf { it.isNotBlank() }?.let { content ->
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = cardBorder()) {
                 Text(text = content, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))

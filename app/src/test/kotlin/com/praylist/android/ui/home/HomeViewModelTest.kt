@@ -7,6 +7,8 @@
 package com.praylist.android.ui.home
 
 import com.praylist.android.data.auth.TokenStore
+import com.praylist.android.data.media.MediaApi
+import com.praylist.android.data.prayer.FakePrayerDao
 import com.praylist.android.data.prayer.Prayer
 import com.praylist.android.data.prayer.PrayerApi
 import com.praylist.android.data.prayer.PrayerCategory
@@ -28,6 +30,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -47,7 +50,7 @@ class HomeViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         coEvery { tokenStore.userId() } returns "user-1"
-        repository = PrayerRepository(api, tokenStore, clock)
+        repository = PrayerRepository(api, mockk<MediaApi>(), FakePrayerDao(), Json { ignoreUnknownKeys = true }, tokenStore, clock)
     }
 
     @AfterEach
