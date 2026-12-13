@@ -63,17 +63,25 @@ constructor(
         }
     }
 
-    /** 로그아웃 직전: 서버에서 이 폰의 토큰을 지운다(다음 사람이 내 알림을 받지 않게). */
+    /** @return 지금 로그인돼 있는지. 로그아웃 뒤 늦게 도착한 푸시를 화면에 띄우지 않기 위해 쓴다. */
+    suspend fun loggedIn(): Boolean = tokenStore.userId() != null
+
+    /**
+     * 로그아웃·탈퇴 직전: 서버에서 이 폰의 토큰을 지운다(다음 사람이 내 알림을 받지 않게).
+     * 서버가 지웠다고 확인한 뒤에만 로컬 기록을 지운다. 실패하면 남겨 두고, 다음 로그인의 [register] 가 주인을 바꾼다.
+     * 토큰 재발급 실패로 강제 로그아웃될 때는 이미 access 토큰이 없어 부를 수 없다 — 그 경우도 다음 로그인이 주인을 바꾸고,
+     * 그 사이 도착한 푸시는 [loggedIn] 검사로 화면에 띄우지 않는다.
+     */
     suspend fun unregister() {
         val token = prefs.getString(KEY_TOKEN, null) ?: return
         try {
             api.removeToken(token)
+            prefs.edit().remove(KEY_TOKEN).apply()
         } catch (_: IOException) {
-            // 서버가 안 닿아도 로그아웃은 진행한다. 서버 쪽 토큰은 다음 로그인의 register 가 주인을 바꾼다.
+            // 서버가 안 닿아도 로그아웃은 진행한다.
         } catch (_: HttpException) {
             // 같은 이유.
         }
-        prefs.edit().remove(KEY_TOKEN).apply()
     }
 
     private suspend fun currentToken(): String? = suspendCancellableCoroutine { cont ->

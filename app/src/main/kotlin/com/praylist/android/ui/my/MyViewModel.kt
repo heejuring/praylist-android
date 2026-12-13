@@ -10,6 +10,7 @@ import com.praylist.android.data.auth.AuthRepository
 import com.praylist.android.data.auth.ProfileResponse
 import com.praylist.android.data.auth.UpdateProfileRequest
 import com.praylist.android.data.prayer.PrayerRepository
+import com.praylist.android.notification.PushTokenRegistrar
 import com.praylist.android.reminder.ReminderScheduler
 import com.praylist.android.ui.common.runServerCall
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -75,6 +76,7 @@ data class NotificationSettings(val reminderEnabled: Boolean, val reminderTime: 
  * @param authRepository 로그아웃·탈퇴.
  * @param prayerRepository 통계와 로그아웃 시 캐시 비우기.
  * @param reminderScheduler 리마인더 설정을 폰 알람에 반영.
+ * @param pushTokenRegistrar 탈퇴 직전 이 폰의 푸시 토큰을 서버에서 지운다.
  */
 @HiltViewModel
 class MyViewModel
@@ -84,6 +86,7 @@ constructor(
     private val authRepository: AuthRepository,
     private val prayerRepository: PrayerRepository,
     private val reminderScheduler: ReminderScheduler,
+    private val pushTokenRegistrar: PushTokenRegistrar,
 ) : ViewModel() {
     private val profile = MutableStateFlow<ProfileResponse?>(null)
     private val editResult = MutableStateFlow<EditResult?>(null)
@@ -186,6 +189,8 @@ constructor(
     /** 계정 삭제(30일 유예). 성공하면 토큰이 지워져 로그인 화면으로 간다. */
     fun withdraw() {
         viewModelScope.launch {
+            // 토큰을 먼저 지워야 한다. 탈퇴 뒤에는 access 토큰이 없어 DELETE /push-tokens 를 부를 수 없다(서버는 30일 뒤 계정과 함께 지운다).
+            pushTokenRegistrar.unregister()
             val ok = runServerCall("계정 삭제") { authRepository.withdraw(clearLocalData = { prayerRepository.clear() }) }
             withdrawFailed.value = !ok
         }

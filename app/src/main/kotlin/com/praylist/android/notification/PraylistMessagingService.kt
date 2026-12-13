@@ -31,7 +31,8 @@ class PraylistMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val title = message.notification?.title ?: getString(R.string.app_name)
         val body = message.notification?.body ?: message.data["body"] ?: return
-        AppNotifications.showSocial(this, title, body)
+        // 로그아웃된 폰에 이전 사용자의 알림이 늦게 도착하면 보여 주지 않는다(서버 토큰 삭제가 실패했거나 강제 로그아웃된 경우).
+        scope.launch { if (registrar.loggedIn()) AppNotifications.showSocial(this@PraylistMessagingService, title, body) }
     }
 
     override fun onDestroy() {
