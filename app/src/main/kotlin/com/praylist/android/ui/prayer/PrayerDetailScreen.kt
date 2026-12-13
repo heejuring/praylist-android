@@ -69,6 +69,8 @@ import com.praylist.android.ui.theme.Butter
 import com.praylist.android.ui.theme.ButterDeep
 import com.praylist.android.ui.theme.ButterSoft
 import com.praylist.android.ui.theme.GreenDeep
+import com.praylist.android.ui.theme.PeachDeep
+import com.praylist.android.ui.theme.PeachSoft
 import com.praylist.android.ui.theme.PraylistTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -257,6 +259,7 @@ private fun PrayerBody(
                 Text(text = content, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
             }
         }
+        CoPrayInfo(prayer)
         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = cardBorder()) {
             Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -291,6 +294,37 @@ private fun PrayerBody(
             ) { Text(stringResource(R.string.detail_answer_button), style = MaterialTheme.typography.labelLarge) }
         }
         Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+/**
+ * "함께 기도하기" 연결 정보. 사본이면 원본 주인(과 원본이 응답받았는지), 내 원본이면 함께 기도하는 사람 수.
+ * 둘 다 아니면 아무것도 그리지 않는다.
+ */
+@Composable
+private fun CoPrayInfo(prayer: Prayer) {
+    val source = prayer.source
+    if (source == null && prayer.coPrayerCount == 0) return
+    Surface(shape = MaterialTheme.shapes.medium, color = PeachSoft) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (source != null) {
+                Text(
+                    "🔗 " + stringResource(R.string.detail_source, source.ownerDisplayName, source.ownerHandle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PeachDeep,
+                )
+                if (source.status == PrayerStatus.ANSWERED) {
+                    Text(stringResource(R.string.detail_source_answered), style = MaterialTheme.typography.labelLarge, color = ButterDeep)
+                }
+            }
+            if (prayer.coPrayerCount > 0) {
+                Text(
+                    "🙏 " + stringResource(R.string.co_prayer_count, prayer.coPrayerCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PeachDeep,
+                )
+            }
+        }
     }
 }
 

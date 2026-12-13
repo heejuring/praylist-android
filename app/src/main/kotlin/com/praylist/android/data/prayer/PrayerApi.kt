@@ -78,6 +78,8 @@ enum class PrayerStatus {
  * @property weekCheckCount 이번 주 체크 횟수.
  * @property totalCheckCount 전체 체크 횟수.
  * @property media 업로드가 끝난 사진·영상(표시 순서). 없으면 빈 목록.
+ * @property source "함께 기도하기"로 가져온 사본이면 원본 정보. 원본이 지워졌거나 볼 수 없으면 null.
+ * @property coPrayerCount 이 기도제목을 함께 기도하는 사람 수(사본 개수). 내 원본에만 의미 있다.
  */
 @Serializable
 data class Prayer(
@@ -97,7 +99,20 @@ data class Prayer(
     val weekCheckCount: Int,
     val totalCheckCount: Int,
     val media: List<PrayerMedia> = emptyList(),
+    val source: SourceInfo? = null,
+    val coPrayerCount: Int = 0,
 )
+
+/**
+ * "함께 기도하기" 사본이 가리키는 원본 정보.
+ *
+ * @property prayerId 원본 기도제목.
+ * @property ownerHandle 원본 주인의 @아이디.
+ * @property ownerDisplayName 원본 주인의 닉네임.
+ * @property status 원본 상태(응답받았으면 ✨ 표시).
+ */
+@Serializable
+data class SourceInfo(val prayerId: String, val ownerHandle: String, val ownerDisplayName: String, val status: PrayerStatus)
 
 /** 미디어 종류. 서버 JSON 값은 소문자. */
 @Serializable
@@ -243,4 +258,14 @@ interface PrayerApi {
      */
     @DELETE("api/v1/prayers/{id}/checks/{date}")
     suspend fun uncheck(@Path("id") id: String, @Path("date") date: String)
+
+    /**
+     * 함께 기도하기: 친구의 기도제목을 내 리스트로 가져온다(중보·비공개 사본, 원본과 연결).
+     *
+     * @param id 원본 기도제목.
+     * @param date 기기 로컬 날짜.
+     * @return 만들어진 내 사본. 400=내 것·응답받음, 404=볼 수 없음, 409=이미 함께 기도 중.
+     */
+    @POST("api/v1/prayers/{id}/co-pray")
+    suspend fun coPray(@Path("id") id: String, @Query("date") date: String): Prayer
 }

@@ -107,7 +107,43 @@
 
     <!-- 친구 (S6, Sprint 3) -->
     <string name="friends_title">친구</string>
-    <string name="friends_coming_soon">친구와 함께 기도하기는 다음 업데이트에서 열려요</string>
+    <string name="friends_subtitle">친구 %1$d명</string>
+    <string name="friends_search_hint">@아이디로 친구 찾기</string>
+    <string name="friends_search_button">찾기</string>
+    <string name="friends_search_not_found">그런 아이디가 없어요</string>
+    <string name="friends_search_failed">검색에 실패했어요. 연결을 확인해 주세요</string>
+    <string name="relation_request">친구 신청</string>
+    <string name="relation_requested">신청됨</string>
+    <string name="relation_accept">수락</string>
+    <string name="relation_friends">친구 ✓</string>
+    <string name="relation_self">나</string>
+    <string name="request_decline">거절</string>
+    <string name="request_cancel">취소</string>
+    <string name="requests_incoming_title">받은 신청</string>
+    <string name="requests_outgoing_title">보낸 신청</string>
+    <string name="request_incoming_meta">@%1$s 님이 친구 신청을 보냈어요</string>
+    <string name="request_outgoing_meta">@%1$s 님에게 신청했어요</string>
+    <string name="friends_tab_feed">피드</string>
+    <string name="friends_tab_list">친구 목록</string>
+    <string name="feed_empty_title">아직 친구의 기도제목이 없어요</string>
+    <string name="feed_empty_body">친구가 “친구 공개”로 올린 기도제목이 여기에 와요</string>
+    <string name="friends_empty_title">아직 친구가 없어요</string>
+    <string name="friends_empty_body">위에서 @아이디로 친구를 찾아 신청해 보세요</string>
+    <string name="feed_owner">%1$s · @%2$s</string>
+    <string name="co_pray_button">함께 기도하기</string>
+    <string name="co_praying_label">함께 기도 중 ✓</string>
+    <string name="co_prayer_count">%1$d명이 함께 기도하고 있어요</string>
+    <string name="co_pray_done">내 기도 리스트에 담았어요 🙏</string>
+    <string name="co_pray_failed">함께 기도하기에 실패했어요</string>
+    <string name="friend_action_failed">처리에 실패했어요. 다시 시도해 주세요</string>
+    <string name="unfriend_menu">친구 끊기</string>
+    <string name="unfriend_confirm_title">친구를 끊을까요?</string>
+    <string name="unfriend_confirm_body">서로의 “함께 기도하기” 연결이 끊어져요. 기도제목은 각자 남아요.</string>
+    <string name="friend_since">%1$s부터 친구</string>
+    <string name="friend_prayer_title">친구의 기도제목</string>
+    <string name="friend_prayer_not_found">볼 수 없는 기도제목이에요. 친구가 아니거나 삭제됐어요.</string>
+    <string name="detail_source">%1$s(@%2$s) 님의 기도제목과 함께 기도 중</string>
+    <string name="detail_source_answered">✨ 원본 기도가 응답받았어요</string>
 
     <!-- 마이 (S11) -->
     <string name="my_title">마이</string>

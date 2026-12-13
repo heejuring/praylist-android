@@ -8,6 +8,7 @@ package com.praylist.android.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.praylist.android.data.auth.AuthRepository
+import com.praylist.android.data.friend.FriendRepository
 import com.praylist.android.data.prayer.PrayerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -22,12 +23,16 @@ import kotlinx.coroutines.launch
  *
  * @param authRepository 로그인 상태와 로그아웃.
  * @param prayerRepository 로그아웃할 때 기도제목 캐시를 비운다.
+ * @param friendRepository 로그아웃할 때 친구·피드 데이터를 비운다.
  */
 @HiltViewModel
 class SessionViewModel
 @Inject
-constructor(private val authRepository: AuthRepository, private val prayerRepository: PrayerRepository) :
-    ViewModel() {
+constructor(
+    private val authRepository: AuthRepository,
+    private val prayerRepository: PrayerRepository,
+    private val friendRepository: FriendRepository,
+) : ViewModel() {
     /**
      * 로그인 상태. 저장소를 처음 읽기 전에는 null(아무것도 그리지 않아 로그인 화면이 깜빡이지 않게 한다).
      *
@@ -36,7 +41,12 @@ constructor(private val authRepository: AuthRepository, private val prayerReposi
      */
     val isLoggedIn: StateFlow<Boolean?> =
         authRepository.isLoggedIn
-            .onEach { loggedIn -> if (!loggedIn) prayerRepository.clear() }
+            .onEach { loggedIn ->
+                if (!loggedIn) {
+                    prayerRepository.clear()
+                    friendRepository.clear()
+                }
+            }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     /** 토큰을 지워 로그인 화면으로 돌아간다. 캐시는 [isLoggedIn] 이 false 가 되는 순간 함께 지워진다. */

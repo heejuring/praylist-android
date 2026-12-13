@@ -16,6 +16,7 @@ import com.praylist.android.data.auth.AccountApi
 import com.praylist.android.data.auth.AuthApi
 import com.praylist.android.data.auth.AuthInterceptor
 import com.praylist.android.data.auth.TokenAuthenticator
+import com.praylist.android.data.friend.FriendApi
 import com.praylist.android.data.media.MediaApi
 import com.praylist.android.data.prayer.PrayerApi
 import dagger.Module
@@ -116,6 +117,16 @@ object NetworkModule {
     @Singleton
     fun provideMediaApi(@Authorized okHttpClient: OkHttpClient, json: Json): MediaApi =
         retrofit(okHttpClient, json).create(MediaApi::class.java)
+
+    /**
+     * @param okHttpClient 토큰을 붙이는 클라이언트.
+     * @param json 변환기.
+     * @return 친구·피드 API.
+     */
+    @Provides
+    @Singleton
+    fun provideFriendApi(@Authorized okHttpClient: OkHttpClient, json: Json): FriendApi =
+        retrofit(okHttpClient, json).create(FriendApi::class.java)
 
     private fun retrofit(okHttpClient: OkHttpClient, json: Json): Retrofit = Retrofit
         .Builder()

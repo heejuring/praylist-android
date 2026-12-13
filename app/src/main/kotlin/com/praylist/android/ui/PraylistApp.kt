@@ -41,7 +41,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.praylist.android.R
 import com.praylist.android.ui.answered.AnsweredRoute
-import com.praylist.android.ui.friends.FriendsPlaceholderScreen
+import com.praylist.android.ui.friends.FriendPrayerRoute
+import com.praylist.android.ui.friends.FriendsRoute
 import com.praylist.android.ui.home.HomeRoute
 import com.praylist.android.ui.login.LoginRoute
 import com.praylist.android.ui.my.MyRoute
@@ -80,6 +81,16 @@ data class PrayerDetailDestination(val prayerId: String)
  */
 @Serializable
 data class PrayerEditorDestination(val prayerId: String? = null)
+
+/**
+ * 친구 기도제목 상세(피드에서 탭). 읽기 전용 + "함께 기도하기".
+ *
+ * @property prayerId 친구의 기도제목.
+ * @property ownerHandle 주인 @아이디(서버 상세 응답엔 주인이 없어서 피드에서 넘긴다).
+ * @property ownerDisplayName 주인 닉네임.
+ */
+@Serializable
+data class FriendPrayerDestination(val prayerId: String, val ownerHandle: String, val ownerDisplayName: String)
 
 /**
  * 앱 최상위 Composable. MainActivity가 테마 안에서 띄운다.
@@ -137,7 +148,12 @@ private fun MainScaffold(onLogout: () -> Unit) {
             composable<HomeDestination> {
                 HomeRoute(onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) })
             }
-            composable<FriendsDestination> { FriendsPlaceholderScreen() }
+            composable<FriendsDestination> {
+                FriendsRoute(onPrayerClick = { item ->
+                    navController.navigate(FriendPrayerDestination(item.prayer.id, item.owner.handle, item.owner.displayName))
+                })
+            }
+            composable<FriendPrayerDestination> { FriendPrayerRoute(onBack = { navController.popBackStack() }) }
             composable<AnsweredDestination> {
                 AnsweredRoute(onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) })
             }

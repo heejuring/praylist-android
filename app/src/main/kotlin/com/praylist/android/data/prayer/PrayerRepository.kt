@@ -59,7 +59,8 @@ constructor(
     val answered: StateFlow<List<Prayer>?> = _answered.asStateFlow()
 
     /** @return 기기 로컬 기준 오늘 날짜. 모든 체크·집계 요청에 이 값을 보낸다(기획서 06 "KST 기준 날짜"). */
-    fun today(): LocalDate = LocalDate.now(clock)
+    /** 기기 기준 오늘 날짜. 서버에 집계 기준으로 보낸다. */
+    val today: LocalDate get() = LocalDate.now(clock)
 
     /**
      * 목록을 새로 읽는다. 순서: (1) 계정이 바뀌었으면 캐시 비움 (2) 메모리가 비어 있으면 Room 에서 먼저 채움
@@ -86,7 +87,7 @@ constructor(
                     _answered.value = prayers.filter { it.status == PrayerStatus.ANSWERED }
                 }
             }
-            val date = today().toString()
+            val date = today.toString()
             val praying = api.list(STATUS_PRAYING, date)
             val answered = api.list(STATUS_ANSWERED, date)
             _praying.value = praying
@@ -101,7 +102,7 @@ constructor(
      * @param id 기도제목.
      * @return 최신 기도제목.
      */
-    suspend fun get(id: String): Prayer = api.get(id, today().toString()).also { upsert(it) }
+    suspend fun get(id: String): Prayer = api.get(id, today.toString()).also { upsert(it) }
 
     /**
      * 캐시에서 기도제목을 찾는다(서버 호출 없음). 상세 화면이 목록에서 넘어올 때 먼저 그린다.
@@ -126,7 +127,15 @@ constructor(
      * @param request 바꿀 값.
      * @return 수정된 기도제목.
      */
-    suspend fun update(id: String, request: UpdatePrayerRequest): Prayer = api.update(id, request, today().toString()).also { upsert(it) }
+    suspend fun update(id: String, request: UpdatePrayerRequest): Prayer = api.update(id, request, today.toString()).also { upsert(it) }
+
+    /**
+     * 친구의 기도제목을 내 리스트로 가져온다(함께 기도하기). 사본이 홈 목록에 들어간다.
+     *
+     * @param sourcePrayerId 원본.
+     * @return 만들어진 내 사본.
+     */
+    suspend fun coPray(sourcePrayerId: String): Prayer = api.coPray(sourcePrayerId, today.toString()).also { upsert(it) }
 
     /**
      * 기도제목을 지운다. 캐시에서도 바로 사라진다.
@@ -148,7 +157,7 @@ constructor(
      * @return 응답받음 상태의 기도제목.
      */
     suspend fun answer(id: String, answerNote: String?): Prayer =
-        api.answer(id, AnswerPrayerRequest(answerNote), today().toString()).also { upsert(it) }
+        api.answer(id, AnswerPrayerRequest(answerNote), today.toString()).also { upsert(it) }
 
     /**
      * 사진·영상 하나를 뗀다. 캐시의 기도제목에서도 바로 빠진다.
@@ -191,7 +200,7 @@ constructor(
         )
         var saved = false
         try {
-            val date = today().toString()
+            val date = today.toString()
             if (checked) api.check(id, date) else api.uncheck(id, date)
             saved = true
         } finally {

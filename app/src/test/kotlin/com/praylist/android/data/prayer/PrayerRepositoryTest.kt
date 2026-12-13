@@ -30,7 +30,7 @@ class PrayerRepositoryTest {
     private val dao = FakePrayerDao()
     private val tokenStore = mockk<TokenStore>()
 
-    // 2026-12-14 (일) 정오, 한국 시간. today() 가 이 날짜를 돌려준다.
+    // 2026-12-14 (일) 정오, 한국 시간. today 가 이 날짜를 돌려준다.
     private val clock = Clock.fixed(Instant.parse("2026-12-14T03:00:00Z"), ZoneId.of("Asia/Seoul"))
     private lateinit var repository: PrayerRepository
 
@@ -85,7 +85,7 @@ class PrayerRepositoryTest {
 
         repository.refresh()
 
-        assertEquals("2026-12-14", repository.today().toString())
+        assertEquals("2026-12-14", repository.today.toString())
         coVerify { api.list("praying", "2026-12-14") }
     }
 
