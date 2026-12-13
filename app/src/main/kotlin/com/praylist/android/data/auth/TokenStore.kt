@@ -73,13 +73,38 @@ constructor(@param:ApplicationContext private val context: Context) {
         }
     }
 
+    /**
+     * 재발급으로 받은 토큰을 저장한다. 단, 저장돼 있는 refresh 토큰이 재발급에 쓴 것과 같을 때만.
+     *
+     * 왜 비교하는가: 재발급 요청이 날아간 사이에 사용자가 로그아웃하면(토큰이 지워지면) 늦게 도착한 응답이
+     * 기기를 다시 로그인 상태로 되돌려 버린다. DataStore 의 edit 는 한 번에 실행되므로 그 안에서 비교하면 안전하다.
+     *
+     * @param usedRefreshToken 재발급 요청에 보낸 refresh 토큰.
+     * @param tokens 서버 응답.
+     * @return 저장했으면 true. 그사이 로그아웃·다른 재발급이 있었으면 false(아무것도 바꾸지 않음).
+     */
+    suspend fun saveIfCurrent(usedRefreshToken: String, tokens: TokenResponse): Boolean {
+        var saved = false
+        context.authDataStore.edit {
+            if (it[REFRESH_TOKEN] == usedRefreshToken) {
+                it[ACCESS_TOKEN] = tokens.accessToken
+                it[REFRESH_TOKEN] = tokens.refreshToken
+                it[USER_ID] = tokens.user.id
+                it[HANDLE] = tokens.user.handle
+                it[DISPLAY_NAME] = tokens.user.displayName
+                saved = true
+            }
+        }
+        return saved
+    }
+
     /** @return API 호출에 붙일 access 토큰. 로그아웃 상태면 null. */
     suspend fun accessToken(): String? = context.authDataStore.data.first()[ACCESS_TOKEN]
 
     /** @return 재발급에 쓸 refresh 토큰. 로그아웃 상태면 null. */
     suspend fun refreshToken(): String? = context.authDataStore.data.first()[REFRESH_TOKEN]
 
-    /** @return 로그인한 사용자의 서버 UUID. 다른 계정으로 바꿔 로그인했는지 알아챌 때 쓴다(CardRepository). */
+    /** @return 로그인한 사용자의 서버 UUID. 다른 계정으로 바꿔 로그인했는지 알아챌 때 쓴다(PrayerRepository). */
     suspend fun userId(): String? = context.authDataStore.data.first()[USER_ID]
 
     /** 토큰을 모두 지운다. [isLoggedIn]이 false가 되어 로그인 화면이 다시 나온다. */

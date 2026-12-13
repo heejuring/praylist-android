@@ -50,6 +50,7 @@ class TokenAuthenticatorTest {
         coEvery { tokenStore.refreshToken() } returns "refresh-1"
         val renewed = TokenResponse("new", 1800, "refresh-2", UserResponse("user-1", "jinsung", "진성"))
         coEvery { authApi.refresh(RefreshRequest("refresh-1")) } returns renewed
+        coEvery { tokenStore.saveIfCurrent("refresh-1", renewed) } returns true
         server.enqueue(MockResponse.Builder().code(401).build())
         server.enqueue(MockResponse.Builder().code(200).body("ok").build())
 
@@ -58,7 +59,7 @@ class TokenAuthenticatorTest {
         assertEquals(200, code)
         assertEquals("Bearer old", server.takeRequest().headers["Authorization"])
         assertEquals("Bearer new", server.takeRequest().headers["Authorization"])
-        coVerify(exactly = 1) { tokenStore.save(renewed) }
+        coVerify(exactly = 1) { tokenStore.saveIfCurrent("refresh-1", renewed) }
     }
 
     @Test
@@ -91,10 +92,27 @@ class TokenAuthenticatorTest {
     }
 
     @Test
+    fun `재발급 응답이 오기 전에 로그아웃됐으면 토큰을 저장하지 않고 포기한다`() {
+        coEvery { tokenStore.accessToken() } returns "old"
+        coEvery { tokenStore.refreshToken() } returns "refresh-1"
+        val renewed = TokenResponse("new", 1800, "refresh-2", UserResponse("user-1", "jinsung", "진성"))
+        coEvery { authApi.refresh(RefreshRequest("refresh-1")) } returns renewed
+        coEvery { tokenStore.saveIfCurrent("refresh-1", renewed) } returns false // 그사이 clear() 됨
+        server.enqueue(MockResponse.Builder().code(401).build())
+
+        val response = client.newCall(Request.Builder().url(server.url("/api/v1/prayers")).build()).execute()
+
+        assertEquals(401, response.code)
+        assertEquals(1, server.requestCount) // 재시도 없음
+        coVerify(exactly = 0) { tokenStore.clear() } // 로그아웃은 이미 됐으니 다시 지울 필요 없음
+    }
+
+    @Test
     fun `재발급 후에도 401이면 한 번만 다시 보내고 멈춘다`() {
         coEvery { tokenStore.accessToken() } returns "old"
         coEvery { tokenStore.refreshToken() } returns "refresh-1"
         coEvery { authApi.refresh(any()) } returns TokenResponse("new", 1800, "refresh-2", UserResponse("user-1", "jinsung", "진성"))
+        coEvery { tokenStore.saveIfCurrent(any(), any()) } returns true
         server.enqueue(MockResponse.Builder().code(401).build())
         server.enqueue(MockResponse.Builder().code(401).build())
 

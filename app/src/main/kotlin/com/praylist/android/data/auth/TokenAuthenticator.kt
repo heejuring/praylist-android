@@ -73,7 +73,9 @@ constructor(private val authApi: AuthApi, private val tokenStore: TokenStore) : 
     private suspend fun refreshAccessToken(): String? {
         val refreshToken = tokenStore.refreshToken() ?: return null
         return try {
-            authApi.refresh(RefreshRequest(refreshToken)).also { tokenStore.save(it) }.accessToken
+            val renewed = authApi.refresh(RefreshRequest(refreshToken))
+            // 응답이 오는 사이 로그아웃됐으면 저장하지 않고 포기한다(기기가 다시 로그인 상태가 되는 것을 막는다).
+            if (tokenStore.saveIfCurrent(refreshToken, renewed)) renewed.accessToken else null
         } catch (e: HttpException) {
             if (e.code() == HTTP_UNAUTHORIZED) tokenStore.clear()
             null

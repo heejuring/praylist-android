@@ -13,6 +13,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -27,16 +28,20 @@ class SessionViewModel
 @Inject
 constructor(private val authRepository: AuthRepository, private val prayerRepository: PrayerRepository) :
     ViewModel() {
-    /** 로그인 상태. 저장소를 처음 읽기 전에는 null(아무것도 그리지 않아 로그인 화면이 깜빡이지 않게 한다). */
+    /**
+     * 로그인 상태. 저장소를 처음 읽기 전에는 null(아무것도 그리지 않아 로그인 화면이 깜빡이지 않게 한다).
+     *
+     * 로그아웃 상태가 되면(직접 로그아웃이든, 재발급 실패로 강제 로그아웃이든) 기도제목 캐시를 함께 비운다.
+     * 다음 사람이 같은 폰에서 로그인해도 이전 사람의 기도제목이 한순간도 보이지 않게 하기 위해서다.
+     */
     val isLoggedIn: StateFlow<Boolean?> =
-        authRepository.isLoggedIn.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+        authRepository.isLoggedIn
+            .onEach { loggedIn -> if (!loggedIn) prayerRepository.clear() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
-    /** 기도제목 캐시와 토큰을 지워 로그인 화면으로 돌아간다. */
+    /** 토큰을 지워 로그인 화면으로 돌아간다. 캐시는 [isLoggedIn] 이 false 가 되는 순간 함께 지워진다. */
     fun logout() {
-        viewModelScope.launch {
-            prayerRepository.clear()
-            authRepository.logout()
-        }
+        viewModelScope.launch { authRepository.logout() }
     }
 
     private companion object {
