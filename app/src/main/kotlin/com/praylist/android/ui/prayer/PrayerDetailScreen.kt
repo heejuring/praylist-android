@@ -28,6 +28,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +59,7 @@ import com.praylist.android.core.date.PrayerDays
 import com.praylist.android.data.prayer.Prayer
 import com.praylist.android.data.prayer.PrayerCategory
 import com.praylist.android.data.prayer.PrayerStatus
+import com.praylist.android.ui.comments.CommentsSection
 import com.praylist.android.ui.components.AnsweredTag
 import com.praylist.android.ui.components.CategoryTag
 import com.praylist.android.ui.components.CheckCircle
@@ -106,6 +108,7 @@ fun PrayerDetailRoute(onBack: () -> Unit, onEdit: (String) -> Unit, viewModel: P
         onDelete = viewModel::delete,
         onAnswer = viewModel::answer,
         snackbar = snackbar,
+        comments = { CommentsSection(onMessage = { res -> viewModel.showMessage(res) }) },
     )
 }
 
@@ -124,6 +127,7 @@ private fun PrayerDetailViewModel.prayerIdForEdit(): String = uiState.value.pray
  * @param onDelete 삭제 확정.
  * @param onAnswer 응답 처리(기록).
  * @param snackbar 스낵바.
+ * @param comments 댓글 영역(Route 가 넣는다. 미리보기는 비움).
  */
 @Composable
 fun PrayerDetailScreen(
@@ -136,6 +140,7 @@ fun PrayerDetailScreen(
     onDelete: () -> Unit,
     onAnswer: (String) -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    comments: @Composable () -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var deleteDialog by remember { mutableStateOf(false) }
@@ -173,6 +178,7 @@ fun PrayerDetailScreen(
         }
         if (prayer != null) {
             PrayerBody(
+                comments = comments,
                 prayer = prayer,
                 today = today,
                 onCheck = onCheck,
@@ -220,6 +226,7 @@ private fun PrayerBody(
     onCheck: (Boolean) -> Unit,
     onAnswerClick: () -> Unit,
     modifier: Modifier = Modifier,
+    comments: @Composable () -> Unit = {},
 ) {
     val zone = ZoneId.systemDefault()
     val created = Instant.parse(prayer.createdAt)
@@ -293,6 +300,8 @@ private fun PrayerBody(
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text(stringResource(R.string.detail_answer_button), style = MaterialTheme.typography.labelLarge) }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        comments()
         Spacer(modifier = Modifier.height(24.dp))
     }
 }

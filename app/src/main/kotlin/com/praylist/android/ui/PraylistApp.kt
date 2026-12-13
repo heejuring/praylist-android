@@ -27,7 +27,11 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -40,12 +44,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.praylist.android.R
+import com.praylist.android.data.notification.NotificationItem
+import com.praylist.android.data.notification.NotificationKind
 import com.praylist.android.ui.answered.AnsweredRoute
 import com.praylist.android.ui.friends.FriendPrayerRoute
 import com.praylist.android.ui.friends.FriendsRoute
 import com.praylist.android.ui.home.HomeRoute
 import com.praylist.android.ui.login.LoginRoute
+import com.praylist.android.ui.my.BlockedUsersRoute
 import com.praylist.android.ui.my.MyRoute
+import com.praylist.android.ui.notifications.NotificationsRoute
 import com.praylist.android.ui.prayer.PrayerDetailRoute
 import com.praylist.android.ui.prayer.PrayerEditorRoute
 import kotlinx.serialization.Serializable
@@ -86,22 +94,35 @@ data class PrayerEditorDestination(val prayerId: String? = null)
  * 친구 기도제목 상세(피드에서 탭). 읽기 전용 + "함께 기도하기".
  *
  * @property prayerId 친구의 기도제목.
+ * @property ownerId 주인 사용자 ID(신고·차단에 쓴다).
  * @property ownerHandle 주인 @아이디(서버 상세 응답엔 주인이 없어서 피드에서 넘긴다).
  * @property ownerDisplayName 주인 닉네임.
  */
 @Serializable
-data class FriendPrayerDestination(val prayerId: String, val ownerHandle: String, val ownerDisplayName: String)
+data class FriendPrayerDestination(val prayerId: String, val ownerId: String, val ownerHandle: String, val ownerDisplayName: String)
+
+/** 알림 화면(홈의 🔔). */
+@Serializable
+object NotificationsDestination
+
+/** 차단 목록(마이). */
+@Serializable
+object BlockedUsersDestination
 
 /**
  * 앱 최상위 Composable. MainActivity가 테마 안에서 띄운다.
  *
+ * @param openNotifications 알림창을 탭해 열렸을 때 true 가 되는 상태. 소비하면 false 로 되돌린다.
  * @param viewModel 로그인 상태.
  */
 @Composable
-fun PraylistApp(viewModel: SessionViewModel = hiltViewModel()) {
+fun PraylistApp(
+    openNotifications: MutableState<Boolean> = remember { mutableStateOf(false) },
+    viewModel: SessionViewModel = hiltViewModel(),
+) {
     val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
     when (isLoggedIn) {
-        true -> MainScaffold(onLogout = viewModel::logout)
+        true -> MainScaffold(onLogout = viewModel::logout, openNotifications = openNotifications)
         false -> LoginRoute()
         // 첫 읽기 전: 시작 화면과 같은 아이보리만 칠한다.
         null -> Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
@@ -121,10 +142,17 @@ private val tabs =
 
 /** 로그인한 뒤의 화면: 탭 4개 + 가운데 ➕. 로그아웃하면 이 NavHost가 통째로 사라져 이동 기록도 함께 지워진다. */
 @Composable
-private fun MainScaffold(onLogout: () -> Unit) {
+private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<Boolean>) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val onTab = tabs.any { tab -> backStack?.destination?.hasRoute(tab.destination::class) == true }
+    // 소식 알림을 탭해 앱이 열렸으면 알림 화면으로 간다(한 번만).
+    LaunchedEffect(openNotifications.value) {
+        if (openNotifications.value) {
+            openNotifications.value = false
+            navController.navigate(NotificationsDestination) { launchSingleTop = true }
+        }
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = { if (onTab) BottomTabs(navController) },
@@ -146,18 +174,32 @@ private fun MainScaffold(onLogout: () -> Unit) {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable<HomeDestination> {
-                HomeRoute(onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) })
+                HomeRoute(
+                    onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) },
+                    onNotificationsClick = { navController.navigate(NotificationsDestination) },
+                )
             }
+            composable<NotificationsDestination> {
+                NotificationsRoute(
+                    onBack = { navController.popBackStack() },
+                    onItemClick = { item -> openNotificationTarget(navController, item) },
+                )
+            }
+            composable<BlockedUsersDestination> { BlockedUsersRoute(onBack = { navController.popBackStack() }) }
             composable<FriendsDestination> {
                 FriendsRoute(onPrayerClick = { item ->
-                    navController.navigate(FriendPrayerDestination(item.prayer.id, item.owner.handle, item.owner.displayName))
+                    navController.navigate(
+                        FriendPrayerDestination(item.prayer.id, item.owner.id, item.owner.handle, item.owner.displayName),
+                    )
                 })
             }
             composable<FriendPrayerDestination> { FriendPrayerRoute(onBack = { navController.popBackStack() }) }
             composable<AnsweredDestination> {
                 AnsweredRoute(onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) })
             }
-            composable<MyDestination> { MyRoute(onLogout = onLogout) }
+            composable<MyDestination> {
+                MyRoute(onLogout = onLogout, onBlockedUsers = { navController.navigate(BlockedUsersDestination) })
+            }
             composable<PrayerDetailDestination> {
                 PrayerDetailRoute(
                     onBack = { navController.popBackStack() },
@@ -168,6 +210,25 @@ private fun MainScaffold(onLogout: () -> Unit) {
                 PrayerEditorRoute(onClose = { navController.popBackStack() })
             }
         }
+    }
+}
+
+/**
+ * 알림 항목을 탭했을 때 갈 곳.
+ *  - 기도제목이 딸린 알림(함께 기도·응답·댓글): 내 기도제목 상세. prayed/comment 는 내 기도제목, answered 는 원본이라
+ *    내 것이 아닐 수 있지만 서버가 prayerId 로 내 복사본 대신 원본을 주므로, 보기 권한이 없으면 상세가 "찾을 수 없음"으로 돌아온다.
+ *  - 친구 신청·수락: 친구 탭.
+ */
+private fun openNotificationTarget(navController: NavHostController, item: NotificationItem) {
+    val prayerId = item.prayerId
+    when {
+        item.kind == NotificationKind.FRIEND_REQUEST || item.kind == NotificationKind.FRIEND_ACCEPTED ->
+            navController.navigate(FriendsDestination) {
+                popUpTo(HomeDestination) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        prayerId != null -> navController.navigate(PrayerDetailDestination(prayerId))
     }
 }
 

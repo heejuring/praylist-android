@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +20,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -48,6 +55,7 @@ import com.praylist.android.data.prayer.PrayerVisibility
 import com.praylist.android.ui.components.EmptyState
 import com.praylist.android.ui.components.ErrorRow
 import com.praylist.android.ui.components.PrayerCard
+import com.praylist.android.ui.notifications.NotificationBadgeViewModel
 import com.praylist.android.ui.theme.PraylistTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -59,11 +67,21 @@ import java.util.Locale
  * ViewModel 과 연결된 홈 화면.
  *
  * @param onPrayerClick 카드를 눌렀을 때(상세로).
+ * @param onNotificationsClick 🔔 을 눌렀을 때(알림 화면으로).
  * @param viewModel Hilt 가 만든 [HomeViewModel].
+ * @param badgeViewModel 안 읽은 알림 수.
  */
 @Composable
-fun HomeRoute(onPrayerClick: (String) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeRoute(
+    onPrayerClick: (String) -> Unit,
+    onNotificationsClick: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
+    badgeViewModel: NotificationBadgeViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val unreadCount by badgeViewModel.unreadCount.collectAsStateWithLifecycle()
+    // 홈이 다시 보일 때마다(상세에서 돌아올 때 포함) 배지를 새로 읽는다.
+    LaunchedEffect(Unit) { badgeViewModel.refresh() }
     val snackbar = remember { SnackbarHostState() }
     val checkFailedText = stringResource(R.string.check_failed)
     LaunchedEffect(uiState.checkFailed) {
@@ -80,6 +98,8 @@ fun HomeRoute(onPrayerClick: (String) -> Unit, viewModel: HomeViewModel = hiltVi
         onPrayerClick = onPrayerClick,
         onRetry = viewModel::refresh,
         snackbar = snackbar,
+        unreadCount = unreadCount,
+        onNotificationsClick = onNotificationsClick,
     )
 }
 
@@ -93,6 +113,8 @@ fun HomeRoute(onPrayerClick: (String) -> Unit, viewModel: HomeViewModel = hiltVi
  * @param onPrayerClick 카드 탭.
  * @param onRetry 다시 시도.
  * @param snackbar 스낵바 상태. 미리보기에서는 기본값.
+ * @param unreadCount 안 읽은 알림 수(🔔 배지).
+ * @param onNotificationsClick 🔔 탭.
  */
 @Composable
 fun HomeScreen(
@@ -103,6 +125,8 @@ fun HomeScreen(
     onPrayerClick: (String) -> Unit,
     onRetry: () -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    unreadCount: Long = 0,
+    onNotificationsClick: () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         LazyColumn(
@@ -110,7 +134,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item { HomeHeader(uiState, today) }
+            item { HomeHeader(uiState, today, unreadCount, onNotificationsClick) }
             item { FilterRow(uiState.filter, onFilterChange) }
             if (uiState.loadFailed && uiState.prayers == null) item { ErrorRow(onRetry = onRetry) }
             when {
@@ -139,16 +163,27 @@ fun HomeScreen(
     }
 }
 
-/** 날짜 · 제목 · 오늘 진행률(막대). */
+/** 날짜 · 제목 · 🔔(안 읽은 수 배지) · 오늘 진행률(막대). */
 @Composable
-private fun HomeHeader(uiState: HomeUiState, today: LocalDate) {
+private fun HomeHeader(uiState: HomeUiState, today: LocalDate, unreadCount: Long, onNotificationsClick: () -> Unit) {
     Column(modifier = Modifier.padding(bottom = 4.dp)) {
         Text(
             text = today.format(DateTimeFormatter.ofPattern("M월 d일 EEEE", Locale.KOREAN)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.home_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onNotificationsClick) {
+                BadgedBox(badge = { if (unreadCount > 0) Badge { Text(unreadCount.coerceAtMost(MAX_BADGE).toString()) } }) {
+                    Icon(Icons.Filled.Notifications, contentDescription = stringResource(R.string.home_notifications))
+                }
+            }
+        }
         val progressText =
             when {
                 uiState.totalCount == 0 -> stringResource(R.string.home_progress_empty)
@@ -255,3 +290,6 @@ internal fun samplePrayer(
         totalCheckCount = daysAgo.toInt(),
     )
 }
+
+/** 배지에 보여 줄 최대 숫자. 50개까지만 받으므로 그 이상은 의미가 없다. */
+private const val MAX_BADGE = 50L

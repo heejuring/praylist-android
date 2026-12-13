@@ -4,13 +4,16 @@
 
   권한은 필요한 스프린트에서 추가한다(최소 권한 원칙):
    - INTERNET: 서버 통신·구글 로그인. Sprint 1 (추가됨).
-   - POST_NOTIFICATIONS(Android 13+): 푸시·리마인더. Sprint 4.
-   - SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM: 리마인더 정확 알람. Sprint 4.
+   - POST_NOTIFICATIONS(Android 13+): 푸시·리마인더. Sprint 4 (추가됨, 마이 › 알림 설정에서 켤 때 요청).
+   - RECEIVE_BOOT_COMPLETED: 재부팅 뒤 리마인더 알람 복구. Sprint 4 (추가됨).
+   - 정확 알람(SCHEDULE_EXACT_ALARM)은 쓰지 않는다. 리마인더는 몇 분 어긋나도 되므로 setAndAllowWhileIdle 로 충분하다.
    - 카메라·저장소 권한은 사진 선택기(Photo Picker)를 쓰므로 필요 없다. Sprint 2.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".PraylistApplication"
@@ -34,8 +37,39 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- 알림 탭 → 기도제목 상세로 바로 가는 딥링크 intent-filter는 Sprint 4에서 추가한다. -->
+            <!-- 알림을 탭하면 extras(praylist.target)로 열 화면을 받는다. MainActivity.onNewIntent 참고. -->
         </activity>
+
+        <!-- 데일리 리마인더: 알람이 울리면 알림을 띄우고 내일을 다시 예약한다. -->
+        <receiver
+            android:name=".reminder.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- 재부팅 뒤 알람 복구. -->
+        <receiver
+            android:name=".reminder.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- FCM 푸시 수신. google-services.json 이 없는 빌드에서는 Firebase 가 초기화되지 않아 호출되지 않는다. -->
+        <service
+            android:name=".notification.PraylistMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- 푸시 알림의 기본 아이콘·채널(앱이 꺼져 있을 때 시스템이 그리는 알림에 쓰인다). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="social" />
     </application>
 
 </manifest>

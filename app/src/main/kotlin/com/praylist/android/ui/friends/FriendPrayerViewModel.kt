@@ -13,6 +13,10 @@ import com.praylist.android.data.friend.FriendRepository
 import com.praylist.android.data.prayer.Prayer
 import com.praylist.android.data.prayer.PrayerApi
 import com.praylist.android.data.prayer.PrayerRepository
+import com.praylist.android.data.safety.BlockRequest
+import com.praylist.android.data.safety.ReportReason
+import com.praylist.android.data.safety.ReportRequest
+import com.praylist.android.data.safety.SafetyApi
 import com.praylist.android.ui.FriendPrayerDestination
 import com.praylist.android.ui.common.runServerCall
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -54,6 +58,7 @@ data class FriendPrayerUiState(
  * @param prayerApi 상세를 서버에서 직접 읽는다(캐시 우회).
  * @param prayerRepository 날짜 기준.
  * @param friendRepository 함께 기도하기 실행과 coPraying 여부.
+ * @param safetyApi 신고·차단.
  */
 @HiltViewModel
 class FriendPrayerViewModel
@@ -63,6 +68,7 @@ constructor(
     private val prayerApi: PrayerApi,
     private val prayerRepository: PrayerRepository,
     private val friendRepository: FriendRepository,
+    private val safetyApi: SafetyApi,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<FriendPrayerDestination>()
     private val local =
@@ -100,6 +106,43 @@ constructor(
             val ok = runServerCall("함께 기도하기") { friendRepository.coPray(route.prayerId) }
             local.value = local.value.copy(coPraying = ok, message = if (ok) R.string.co_pray_done else R.string.co_pray_failed)
         }
+    }
+
+    /**
+     * 이 기도제목을 신고한다.
+     *
+     * @param reason 사유.
+     * @param detail 설명.
+     */
+    fun report(reason: ReportReason, detail: String) {
+        viewModelScope.launch {
+            val ok =
+                runServerCall("기도제목 신고") {
+                    safetyApi.report(
+                        ReportRequest(
+                            route.ownerId,
+                            prayerId = route.prayerId,
+                            reason = reason,
+                            detail = detail.ifBlank {
+                                null
+                            },
+                        ),
+                    )
+                }
+            showMessage(if (ok) R.string.report_done else R.string.friend_action_failed)
+        }
+    }
+
+    /** 주인을 차단한다. 친구 관계와 함께 기도 연결이 끊기므로 친구 목록·피드를 다시 읽는다. */
+    fun blockOwner() {
+        viewModelScope.launch {
+            if (runServerCall("차단") { safetyApi.block(BlockRequest(route.ownerId)) }) friendRepository.refresh()
+        }
+    }
+
+    /** @param messageRes 스낵바에 보여 줄 문구(댓글 영역도 쓴다). */
+    fun showMessage(@StringRes messageRes: Int) {
+        local.value = local.value.copy(message = messageRes)
     }
 
     /** 스낵바를 보여 준 뒤 부른다. */

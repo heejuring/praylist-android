@@ -16,9 +16,12 @@ import com.praylist.android.data.auth.AccountApi
 import com.praylist.android.data.auth.AuthApi
 import com.praylist.android.data.auth.AuthInterceptor
 import com.praylist.android.data.auth.TokenAuthenticator
+import com.praylist.android.data.comment.CommentApi
 import com.praylist.android.data.friend.FriendApi
 import com.praylist.android.data.media.MediaApi
+import com.praylist.android.data.notification.NotificationApi
 import com.praylist.android.data.prayer.PrayerApi
+import com.praylist.android.data.safety.SafetyApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -37,7 +40,8 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 @Retention(AnnotationRetention.BINARY)
 annotation class Authorized
 
-/** 네트워크 의존성 제공 모듈. */
+/** 네트워크 의존성 제공 모듈. API 인터페이스 하나마다 제공 함수가 하나라 개수 규칙은 의미가 없어 끈다. */
+@Suppress("TooManyFunctions")
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
@@ -127,6 +131,36 @@ object NetworkModule {
     @Singleton
     fun provideFriendApi(@Authorized okHttpClient: OkHttpClient, json: Json): FriendApi =
         retrofit(okHttpClient, json).create(FriendApi::class.java)
+
+    /**
+     * @param okHttpClient 토큰을 붙이는 클라이언트.
+     * @param json 직렬화 설정.
+     * @return 댓글 API.
+     */
+    @Provides
+    @Singleton
+    fun provideCommentApi(@Authorized okHttpClient: OkHttpClient, json: Json): CommentApi =
+        retrofit(okHttpClient, json).create(CommentApi::class.java)
+
+    /**
+     * @param okHttpClient 토큰을 붙이는 클라이언트.
+     * @param json 직렬화 설정.
+     * @return 차단·신고 API.
+     */
+    @Provides
+    @Singleton
+    fun provideSafetyApi(@Authorized okHttpClient: OkHttpClient, json: Json): SafetyApi =
+        retrofit(okHttpClient, json).create(SafetyApi::class.java)
+
+    /**
+     * @param okHttpClient 토큰을 붙이는 클라이언트.
+     * @param json 직렬화 설정.
+     * @return 알림·푸시 토큰 API.
+     */
+    @Provides
+    @Singleton
+    fun provideNotificationApi(@Authorized okHttpClient: OkHttpClient, json: Json): NotificationApi =
+        retrofit(okHttpClient, json).create(NotificationApi::class.java)
 
     private fun retrofit(okHttpClient: OkHttpClient, json: Json): Retrofit = Retrofit
         .Builder()

@@ -73,6 +73,7 @@ data class TokenResponse(val accessToken: String, val accessTokenExpiresIn: Long
  * @property reminderEnabled 데일리 리마인더 on/off.
  * @property reminderTime 리마인더 시각("21:00:00").
  * @property createdAt 가입 시각(ISO-8601).
+ * @property notifPrefs 알림 종류별 on/off(prayed · answered · comment · friend). 없는 키는 on.
  */
 @Serializable
 data class ProfileResponse(
@@ -84,6 +85,7 @@ data class ProfileResponse(
     val reminderEnabled: Boolean,
     val reminderTime: String,
     val createdAt: String,
+    val notifPrefs: Map<String, Boolean> = emptyMap(),
 )
 
 /**
@@ -93,6 +95,7 @@ data class ProfileResponse(
  * @property displayName 새 닉네임.
  * @property reminderEnabled 리마인더 on/off.
  * @property reminderTime 리마인더 시각("07:30").
+ * @property notifPrefs 바꿀 알림 종류만 담은 맵. 서버가 기존 값과 합친다.
  */
 @Serializable
 data class UpdateProfileRequest(
@@ -100,6 +103,7 @@ data class UpdateProfileRequest(
     val displayName: String? = null,
     val reminderEnabled: Boolean? = null,
     val reminderTime: String? = null,
+    val notifPrefs: Map<String, Boolean>? = null,
 )
 
 /** 인증 없이 부르는 로그인·재발급 API. 실패하면 Retrofit이 HttpException(401 등)이나 IOException을 던진다. */

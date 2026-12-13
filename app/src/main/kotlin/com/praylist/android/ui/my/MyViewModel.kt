@@ -10,8 +10,10 @@ import com.praylist.android.data.auth.AuthRepository
 import com.praylist.android.data.auth.ProfileResponse
 import com.praylist.android.data.auth.UpdateProfileRequest
 import com.praylist.android.data.prayer.PrayerRepository
+import com.praylist.android.reminder.ReminderScheduler
 import com.praylist.android.ui.common.runServerCall
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,7 +45,8 @@ enum class EditResult {
  * @property prayingCount 기도 중 개수.
  * @property answeredCount 응답받은 개수.
  * @property totalChecks 지금까지 기도 체크 횟수 합계.
- * @property editResult 직전 프로필 편집 결과(표시 후 [MyViewModel.consumeEditResult]).
+ * @property editResult 직전 저장 결과(프로필 편집 또는 알림 설정. 표시 후 [MyViewModel.consumeEditResult]).
+ * @property editingProfile 프로필 편집 대화상자가 열려 있음(결과를 대화상자가 보여 준다).
  * @property withdrawFailed 계정 삭제 실패.
  */
 data class MyUiState(
@@ -52,8 +55,18 @@ data class MyUiState(
     val answeredCount: Int = 0,
     val totalChecks: Int = 0,
     val editResult: EditResult? = null,
+    val editingProfile: Boolean = false,
     val withdrawFailed: Boolean = false,
 )
+
+/**
+ * 알림 설정 저장 값(NotificationSettingsDialog → [MyViewModel.saveNotificationSettings]).
+ *
+ * @property reminderEnabled 리마인더 on/off.
+ * @property reminderTime 리마인더 시각.
+ * @property prefs 종류별 on/off(prayed · answered · comment · friend).
+ */
+data class NotificationSettings(val reminderEnabled: Boolean, val reminderTime: LocalTime, val prefs: Map<String, Boolean>)
 
 /**
  * 마이 ViewModel.
@@ -61,6 +74,7 @@ data class MyUiState(
  * @param accountApi 프로필 API.
  * @param authRepository 로그아웃·탈퇴.
  * @param prayerRepository 통계와 로그아웃 시 캐시 비우기.
+ * @param reminderScheduler 리마인더 설정을 폰 알람에 반영.
  */
 @HiltViewModel
 class MyViewModel
@@ -69,9 +83,11 @@ constructor(
     private val accountApi: AccountApi,
     private val authRepository: AuthRepository,
     private val prayerRepository: PrayerRepository,
+    private val reminderScheduler: ReminderScheduler,
 ) : ViewModel() {
     private val profile = MutableStateFlow<ProfileResponse?>(null)
     private val editResult = MutableStateFlow<EditResult?>(null)
+    private val editingProfile = MutableStateFlow(false)
     private val withdrawFailed = MutableStateFlow(false)
 
     /** 화면이 구독하는 상태. */
@@ -130,9 +146,41 @@ constructor(
         }
     }
 
+    /**
+     * 알림 설정을 저장한다. 서버(PATCH /me)와 폰 알람 둘 다 바꾼다. 서버가 안 닿아도 폰 알람은 바꾼다 — 리마인더는 폰이 울리기 때문이다.
+     *
+     * @param settings 대화상자에서 고른 값.
+     */
+    fun saveNotificationSettings(settings: NotificationSettings) {
+        reminderScheduler.apply(settings.reminderEnabled, settings.reminderTime)
+        viewModelScope.launch {
+            editResult.value =
+                try {
+                    profile.value =
+                        accountApi.updateMe(
+                            UpdateProfileRequest(
+                                reminderEnabled = settings.reminderEnabled,
+                                reminderTime = settings.reminderTime.toString(),
+                                notifPrefs = settings.prefs,
+                            ),
+                        )
+                    EditResult.SAVED
+                } catch (_: HttpException) {
+                    EditResult.FAILED
+                } catch (_: java.io.IOException) {
+                    EditResult.FAILED
+                }
+        }
+    }
+
     /** 편집 결과를 보여 준 뒤 부른다. */
     fun consumeEditResult() {
         editResult.value = null
+    }
+
+    /** @param editing 프로필 편집 대화상자가 열려 있는지. */
+    fun setEditingProfile(editing: Boolean) {
+        editingProfile.value = editing
     }
 
     /** 계정 삭제(30일 유예). 성공하면 토큰이 지워져 로그인 화면으로 간다. */

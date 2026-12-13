@@ -58,10 +58,11 @@ import com.praylist.android.ui.theme.PraylistTheme
  * ViewModel 과 연결된 마이 화면.
  *
  * @param onLogout 로그아웃(앱 루트가 처리).
+ * @param onBlockedUsers 차단 목록 화면으로.
  * @param viewModel Hilt 가 만든 [MyViewModel].
  */
 @Composable
-fun MyRoute(onLogout: () -> Unit, viewModel: MyViewModel = hiltViewModel()) {
+fun MyRoute(onLogout: () -> Unit, onBlockedUsers: () -> Unit, viewModel: MyViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val withdrawFailedText = stringResource(R.string.withdraw_failed)
@@ -71,13 +72,26 @@ fun MyRoute(onLogout: () -> Unit, viewModel: MyViewModel = hiltViewModel()) {
             viewModel.consumeWithdrawFailed()
         }
     }
+    // 알림 설정 저장 결과(대화상자는 저장 즉시 닫히므로 여기서 알린다). 프로필 편집 대화상자가 열려 있으면 그쪽이 소비한다.
+    val savedText = stringResource(R.string.notif_saved)
+    val failedText = stringResource(R.string.friend_action_failed)
+    LaunchedEffect(uiState.editResult, uiState.editingProfile) {
+        val result = uiState.editResult
+        if (result != null && !uiState.editingProfile) {
+            snackbar.showSnackbar(if (result == EditResult.SAVED) savedText else failedText)
+            viewModel.consumeEditResult()
+        }
+    }
     MyScreen(
         uiState = uiState,
         onSaveProfile = viewModel::saveProfile,
         onConsumeEditResult = viewModel::consumeEditResult,
+        onEditingChange = viewModel::setEditingProfile,
         onLogout = onLogout,
         onWithdraw = viewModel::withdraw,
         snackbar = snackbar,
+        onSaveNotifications = viewModel::saveNotificationSettings,
+        onBlockedUsers = onBlockedUsers,
     )
 }
 
@@ -90,6 +104,9 @@ fun MyRoute(onLogout: () -> Unit, viewModel: MyViewModel = hiltViewModel()) {
  * @param onLogout 로그아웃.
  * @param onWithdraw 계정 삭제 확정.
  * @param snackbar 스낵바.
+ * @param onEditingChange 프로필 편집 대화상자가 열리고 닫힐 때(결과 스낵바를 누가 보여 줄지 정한다).
+ * @param onSaveNotifications 알림·리마인더 설정 저장.
+ * @param onBlockedUsers 차단 목록 화면으로.
  */
 @Composable
 fun MyScreen(
@@ -99,37 +116,25 @@ fun MyScreen(
     onLogout: () -> Unit,
     onWithdraw: () -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    onEditingChange: (Boolean) -> Unit = {},
+    onSaveNotifications: (NotificationSettings) -> Unit = {},
+    onBlockedUsers: () -> Unit = {},
 ) {
-    val context = LocalContext.current
     var editOpen by remember { mutableStateOf(false) }
     var withdrawOpen by remember { mutableStateOf(false) }
+    var notifOpen by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.my_title), style = MaterialTheme.typography.headlineSmall)
-            ProfileCard(uiState.profile, onEdit = { editOpen = true })
+            ProfileCard(uiState.profile, onEdit = {
+                editOpen = true
+                onEditingChange(true)
+            })
             StatsCard(uiState)
-            MenuCard(
-                items =
-                buildList {
-                    add(stringResource(R.string.my_reminder) to null)
-                    if (BuildConfig.PRIVACY_POLICY_URL.isNotBlank()) {
-                        add(
-                            stringResource(R.string.my_privacy) to
-                                { context.startActivity(Intent(Intent.ACTION_VIEW, BuildConfig.PRIVACY_POLICY_URL.toUri())) },
-                        )
-                    }
-                    if (BuildConfig.SUPPORT_EMAIL.isNotBlank()) {
-                        add(
-                            stringResource(R.string.my_contact) to
-                                { context.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:${BuildConfig.SUPPORT_EMAIL}".toUri())) },
-                        )
-                    }
-                    add(stringResource(R.string.my_logout) to onLogout)
-                },
-            )
+            MenuCard(items = menuItems(onNotifications = { notifOpen = true }, onBlockedUsers = onBlockedUsers, onLogout = onLogout))
             TextButton(onClick = { withdrawOpen = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.my_withdraw), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -150,7 +155,20 @@ fun MyScreen(
             result = uiState.editResult,
             onConsumeResult = onConsumeEditResult,
             onSave = onSaveProfile,
-            onDismiss = { editOpen = false },
+            onDismiss = {
+                editOpen = false
+                onEditingChange(false)
+            },
+        )
+    }
+    if (notifOpen && uiState.profile != null) {
+        NotificationSettingsDialog(
+            profile = uiState.profile,
+            onSave = { settings ->
+                notifOpen = false
+                onSaveNotifications(settings)
+            },
+            onDismiss = { notifOpen = false },
         )
     }
     if (withdrawOpen) {
@@ -166,6 +184,29 @@ fun MyScreen(
             },
             dismissButton = { TextButton(onClick = { withdrawOpen = false }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** 메뉴 카드의 줄들: 알림 설정 · 차단 목록 · (개인정보처리방침) · (문의) · 로그아웃. 링크는 local.properties 에 값이 있을 때만. */
+@Composable
+private fun menuItems(onNotifications: () -> Unit, onBlockedUsers: () -> Unit, onLogout: () -> Unit): List<Pair<String, (() -> Unit)?>> {
+    val context = LocalContext.current
+    return buildList {
+        add(stringResource(R.string.my_reminder) to onNotifications)
+        add(stringResource(R.string.my_blocked) to onBlockedUsers)
+        if (BuildConfig.PRIVACY_POLICY_URL.isNotBlank()) {
+            add(
+                stringResource(R.string.my_privacy) to
+                    { context.startActivity(Intent(Intent.ACTION_VIEW, BuildConfig.PRIVACY_POLICY_URL.toUri())) },
+            )
+        }
+        if (BuildConfig.SUPPORT_EMAIL.isNotBlank()) {
+            add(
+                stringResource(R.string.my_contact) to
+                    { context.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:${BuildConfig.SUPPORT_EMAIL}".toUri())) },
+            )
+        }
+        add(stringResource(R.string.my_logout) to onLogout)
     }
 }
 

@@ -17,8 +17,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +31,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +50,9 @@ import com.praylist.android.core.date.PrayerDays
 import com.praylist.android.data.friend.UserSummary
 import com.praylist.android.data.prayer.Prayer
 import com.praylist.android.data.prayer.PrayerCategory
+import com.praylist.android.data.safety.ReportReason
+import com.praylist.android.ui.comments.CommentsSection
+import com.praylist.android.ui.comments.ReportDialog
 import com.praylist.android.ui.components.CategoryTag
 import com.praylist.android.ui.components.EmptyState
 import com.praylist.android.ui.components.ErrorRow
@@ -85,6 +94,12 @@ fun FriendPrayerRoute(onBack: () -> Unit, viewModel: FriendPrayerViewModel = hil
         onCoPray = viewModel::coPray,
         onRetry = viewModel::load,
         snackbar = snackbar,
+        onReport = viewModel::report,
+        onBlock = {
+            viewModel.blockOwner()
+            onBack()
+        },
+        comments = { CommentsSection(onMessage = viewModel::showMessage) },
     )
 }
 
@@ -97,6 +112,9 @@ fun FriendPrayerRoute(onBack: () -> Unit, viewModel: FriendPrayerViewModel = hil
  * @param onCoPray 함께 기도하기.
  * @param onRetry 다시 읽기.
  * @param snackbar 스낵바.
+ * @param onReport 이 기도제목 신고(사유, 설명).
+ * @param onBlock 주인 차단.
+ * @param comments 댓글 영역(Route 가 넣는다. 미리보기는 비움).
  */
 @Composable
 fun FriendPrayerScreen(
@@ -106,15 +124,36 @@ fun FriendPrayerScreen(
     onCoPray: () -> Unit,
     onRetry: () -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    onReport: (ReportReason, String) -> Unit = { _, _ -> },
+    onBlock: () -> Unit = {},
+    comments: @Composable () -> Unit = {},
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
+    var reportOpen by remember { mutableStateOf(false) }
+    var blockOpen by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
-            Text(stringResource(R.string.friend_prayer_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.friend_prayer_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (uiState.prayer != null) {
+                IconButton(onClick = {
+                    menuOpen = true
+                }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.prayer_menu)) }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.menu_report)) }, onClick = {
+                        menuOpen = false
+                        reportOpen = true
+                    })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.menu_block)) }, onClick = {
+                        menuOpen = false
+                        blockOpen = true
+                    })
+                }
+            }
         }
         val prayer = uiState.prayer
         when {
-            prayer != null -> FriendPrayerBody(prayer, uiState, today, onCoPray, modifier = Modifier.weight(1f))
+            prayer != null -> FriendPrayerBody(prayer, uiState, today, onCoPray, modifier = Modifier.weight(1f), comments = comments)
             uiState.notFound ->
                 EmptyState(
                     stringResource(R.string.friend_prayer_title),
@@ -126,9 +165,32 @@ fun FriendPrayerScreen(
         }
         SnackbarHost(hostState = snackbar)
     }
+    if (reportOpen) {
+        ReportDialog(
+            onDismiss = { reportOpen = false },
+            onConfirm = { reason, detail ->
+                reportOpen = false
+                onReport(reason, detail)
+            },
+        )
+    }
+    if (blockOpen) {
+        AlertDialog(
+            onDismissRequest = { blockOpen = false },
+            title = { Text(stringResource(R.string.block_confirm_title, uiState.ownerDisplayName)) },
+            text = { Text(stringResource(R.string.block_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    blockOpen = false
+                    onBlock()
+                }) { Text(stringResource(R.string.menu_block), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { blockOpen = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
 
-/** 주인 · 분류 · 제목 · 기간 · 사진 · 내용 · 함께 기도 수 · 버튼. */
+/** 주인 · 분류 · 제목 · 기간 · 사진 · 내용 · 함께 기도 수 · 버튼 · 댓글. */
 @Composable
 private fun FriendPrayerBody(
     prayer: Prayer,
@@ -136,6 +198,7 @@ private fun FriendPrayerBody(
     today: LocalDate,
     onCoPray: () -> Unit,
     modifier: Modifier = Modifier,
+    comments: @Composable () -> Unit = {},
 ) {
     val zone = ZoneId.systemDefault()
     val owner = UserSummary("", uiState.ownerHandle, uiState.ownerDisplayName)
@@ -194,6 +257,8 @@ private fun FriendPrayerBody(
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text("🙏 " + stringResource(R.string.co_pray_button), style = MaterialTheme.typography.labelLarge) }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        comments()
         Spacer(modifier = Modifier.height(24.dp))
     }
 }

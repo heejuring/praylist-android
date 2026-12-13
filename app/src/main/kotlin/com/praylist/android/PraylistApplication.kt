@@ -10,6 +10,7 @@
 package com.praylist.android
 
 import android.app.Application
+import com.praylist.android.notification.AppNotifications
 import dagger.hilt.android.HiltAndroidApp
 
 /**
@@ -19,4 +20,10 @@ import dagger.hilt.android.HiltAndroidApp
  * 반드시 필요한 것만 두고, 나머지는 첫 화면 이후로 미룬다.
  */
 @HiltAndroidApp
-class PraylistApplication : Application()
+class PraylistApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // 알림 채널은 앱이 켜질 때마다 보장한다(있으면 그대로). 리마인더·푸시 둘 다 이 채널을 쓴다.
+        AppNotifications.ensureChannels(this)
+    }
+}

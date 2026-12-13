@@ -3,6 +3,7 @@
  */
 package com.praylist.android.ui.prayer
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -110,6 +111,11 @@ constructor(savedStateHandle: SavedStateHandle, private val repository: PrayerRe
             val ok = runServerCall("응답 처리") { repository.answer(prayerId, note.trim().ifEmpty { null }) }
             local.value = local.value.copy(answering = false, error = if (ok) null else com.praylist.android.R.string.answer_failed)
         }
+    }
+
+    /** @param messageRes 스낵바에 보여 줄 문구(댓글 영역이 쓴다). */
+    fun showMessage(@StringRes messageRes: Int) {
+        local.value = local.value.copy(error = messageRes)
     }
 
     /** 오류 문구를 보여 준 뒤 부른다. */

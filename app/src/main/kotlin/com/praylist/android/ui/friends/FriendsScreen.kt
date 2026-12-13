@@ -263,6 +263,11 @@ private fun SearchResultCard(result: UserSearchResponse, actions: FriendsActions
                     style = MaterialTheme.typography.labelLarge,
                     color = GreenDeep,
                 )
+                Relation.BLOCKED -> Text(
+                    stringResource(R.string.relation_blocked),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = PeachDeep,
+                )
             }
         }
     }

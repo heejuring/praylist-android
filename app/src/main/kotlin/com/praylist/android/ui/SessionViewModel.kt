@@ -9,7 +9,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.praylist.android.data.auth.AuthRepository
 import com.praylist.android.data.friend.FriendRepository
+import com.praylist.android.data.notification.NotificationRepository
 import com.praylist.android.data.prayer.PrayerRepository
+import com.praylist.android.notification.PushTokenRegistrar
+import com.praylist.android.reminder.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,6 +27,9 @@ import kotlinx.coroutines.launch
  * @param authRepository 로그인 상태와 로그아웃.
  * @param prayerRepository 로그아웃할 때 기도제목 캐시를 비운다.
  * @param friendRepository 로그아웃할 때 친구·피드 데이터를 비운다.
+ * @param notificationRepository 로그아웃할 때 알림 목록을 비운다.
+ * @param pushTokenRegistrar 로그인하면 푸시 토큰을 올리고, 로그아웃 직전에 내린다.
+ * @param reminderScheduler 로그인하면 리마인더를 예약하고, 로그아웃하면 취소한다.
  */
 @HiltViewModel
 class SessionViewModel
@@ -32,6 +38,9 @@ constructor(
     private val authRepository: AuthRepository,
     private val prayerRepository: PrayerRepository,
     private val friendRepository: FriendRepository,
+    private val notificationRepository: NotificationRepository,
+    private val pushTokenRegistrar: PushTokenRegistrar,
+    private val reminderScheduler: ReminderScheduler,
 ) : ViewModel() {
     /**
      * 로그인 상태. 저장소를 처음 읽기 전에는 null(아무것도 그리지 않아 로그인 화면이 깜빡이지 않게 한다).
@@ -42,16 +51,24 @@ constructor(
     val isLoggedIn: StateFlow<Boolean?> =
         authRepository.isLoggedIn
             .onEach { loggedIn ->
-                if (!loggedIn) {
+                if (loggedIn) {
+                    pushTokenRegistrar.sync()
+                    reminderScheduler.reschedule()
+                } else {
                     prayerRepository.clear()
                     friendRepository.clear()
+                    notificationRepository.clear()
+                    reminderScheduler.cancel()
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     /** 토큰을 지워 로그인 화면으로 돌아간다. 캐시는 [isLoggedIn] 이 false 가 되는 순간 함께 지워진다. */
     fun logout() {
-        viewModelScope.launch { authRepository.logout() }
+        viewModelScope.launch {
+            pushTokenRegistrar.unregister()
+            authRepository.logout()
+        }
     }
 
     private companion object {

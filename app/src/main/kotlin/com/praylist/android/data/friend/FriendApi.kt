@@ -29,6 +29,9 @@ enum class Relation {
 
     /** 친구. */
     FRIENDS,
+
+    /** 내가 차단한 사람 → "차단 해제" 안내. */
+    BLOCKED,
 }
 
 /**

@@ -8,10 +8,13 @@
  */
 package com.praylist.android
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.mutableStateOf
+import com.praylist.android.notification.AppNotifications
 import com.praylist.android.ui.PraylistApp
 import com.praylist.android.ui.theme.PraylistTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -37,8 +40,25 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             PraylistTheme {
-                PraylistApp()
+                PraylistApp(openNotifications = openNotifications)
             }
         }
+    }
+
+    /**
+     * 알림창의 소식 알림을 탭해 열렸을 때 true. [PraylistApp] 이 알림 화면을 바로 띄운다.
+     * 액티비티가 이미 떠 있을 때 탭하면 onNewIntent 로 들어오므로 거기서도 갱신한다.
+     */
+    private val openNotifications = mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openNotifications.value = intent.getStringExtra(AppNotifications.EXTRA_TARGET) == AppNotifications.TARGET_NOTIFICATIONS
+    }
+
+    override fun onResume() {
+        super.onResume()
+        openNotifications.value = intent?.getStringExtra(AppNotifications.EXTRA_TARGET) == AppNotifications.TARGET_NOTIFICATIONS
     }
 }

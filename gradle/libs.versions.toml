@@ -34,6 +34,8 @@ datastore = "1.2.1"
 room = "2.8.5"
 coil = "3.4.0" # 3.5+ 는 Kotlin 2.4+ stdlib 를 요구해 Kotlin 2.3.21 과 충돌한다
 media3 = "1.11.1"
+firebaseBom = "35.3.0" # firebase-messaging 26.0.3 포함
+googleServices = "4.6.0" # google-services.json → 리소스 변환 플러그인(Google Maven 전용)
 
 [libraries]
 # ---- AndroidX 기본 ----
@@ -64,6 +66,8 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 
 # ---- 로그인 ----
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" } # Firebase 라이브러리 버전 묶음
+firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" } # FCM 푸시(버전은 BOM)
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" } # 구글 로그인 창(Credential Manager)
 androidx-credentials-play-services = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" } # Android 13 이하 지원
 googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleId" } # 구글 ID 토큰 꺼내기
@@ -99,5 +103,6 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 room = { id = "androidx.room", version.ref = "room" } # DB 스키마를 JSON 으로 남겨 버전 간 이전(migration)을 검증
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" } # app/google-services.json 이 있을 때만 적용
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }

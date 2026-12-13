@@ -14,6 +14,12 @@ plugins {
     alias(libs.plugins.room)
 }
 
+// FCM 푸시: Firebase 콘솔에서 받은 app/google-services.json(Git 제외)이 있을 때만 플러그인을 적용한다.
+// 파일이 없으면(CI·푸시 미설정) Firebase 가 초기화되지 않고, 앱은 앱 안의 알림 화면만으로 동작한다(PushTokenRegistrar.available 참고).
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
 // 로그인 키와 서버 주소는 local.properties(Git 제외)에서 읽는다. 파일이나 키가 없으면(CI) 빈 값으로 빌드만 된다.
 // 키 이름: google.webClientId, api.baseUrl, privacy.url, support.email
 val localProperties =
@@ -177,6 +183,10 @@ dependencies {
     implementation(libs.coil.video)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
+
+    // ---- 푸시 (FCM) ----
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     // ---- 단위 테스트 (JVM) ----
     testImplementation(libs.junit.jupiter)
