@@ -1,9 +1,10 @@
 /*
- * 파일 목적: 홈 · 오늘의 기도 화면(기획서 화면 S2). 날짜, 오늘 진행률, 개인/중보 필터, 기도제목 카드 목록.
+ * 파일 목적: 홈 · 오늘의 기도 화면(기획서 화면 S2). 날짜, 오늘 진행률, 전체/친구/개인/중보 필터, 내 기도제목 카드와 친구 기도제목 카드.
  *
  * 구성 원칙:
  *  - [HomeRoute]가 ViewModel 을 연결하고 [HomeScreen]은 상태만 받아 그린다(@Preview 가능).
  *  - 카드의 체크 동그라미는 즉시 반응한다(낙관적 반영). 실패하면 스낵바로 알린다.
+ *  - 친구 기도제목은 친구 탭과 같은 [FeedCard] 로 그린다. 전체 탭에서는 내 목록 아래 "친구의 기도제목" 구역으로 붙는다.
  */
 package com.praylist.android.ui.home
 
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
@@ -48,6 +50,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praylist.android.R
 import com.praylist.android.core.date.PrayerDays
+import com.praylist.android.data.friend.FeedItem
+import com.praylist.android.data.friend.UserSummary
 import com.praylist.android.data.prayer.Prayer
 import com.praylist.android.data.prayer.PrayerCategory
 import com.praylist.android.data.prayer.PrayerStatus
@@ -55,6 +59,7 @@ import com.praylist.android.data.prayer.PrayerVisibility
 import com.praylist.android.ui.components.EmptyState
 import com.praylist.android.ui.components.ErrorRow
 import com.praylist.android.ui.components.PrayerCard
+import com.praylist.android.ui.friends.FeedCard
 import com.praylist.android.ui.notifications.NotificationBadgeViewModel
 import com.praylist.android.ui.theme.PraylistTheme
 import java.time.Instant
@@ -66,7 +71,8 @@ import java.util.Locale
 /**
  * ViewModel 과 연결된 홈 화면.
  *
- * @param onPrayerClick 카드를 눌렀을 때(상세로).
+ * @param onPrayerClick 내 카드를 눌렀을 때(상세로).
+ * @param onFriendPrayerClick 친구 카드를 눌렀을 때(친구 기도제목 상세로).
  * @param onNotificationsClick 🔔 을 눌렀을 때(알림 화면으로).
  * @param viewModel Hilt 가 만든 [HomeViewModel].
  * @param badgeViewModel 안 읽은 알림 수.
@@ -74,6 +80,7 @@ import java.util.Locale
 @Composable
 fun HomeRoute(
     onPrayerClick: (String) -> Unit,
+    onFriendPrayerClick: (FeedItem) -> Unit,
     onNotificationsClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
     badgeViewModel: NotificationBadgeViewModel = hiltViewModel(),
@@ -90,43 +97,68 @@ fun HomeRoute(
             viewModel.consumeCheckFailed()
         }
     }
+    val messageText = uiState.message?.let { stringResource(it) }
+    LaunchedEffect(messageText) {
+        if (messageText != null) {
+            snackbar.showSnackbar(messageText)
+            viewModel.consumeMessage()
+        }
+    }
     HomeScreen(
         uiState = uiState,
         today = LocalDate.now(),
-        onFilterChange = viewModel::setFilter,
-        onCheck = viewModel::setChecked,
-        onPrayerClick = onPrayerClick,
-        onRetry = viewModel::refresh,
+        actions =
+        HomeActions(
+            onFilterChange = viewModel::setFilter,
+            onCheck = viewModel::setChecked,
+            onPrayerClick = onPrayerClick,
+            onFriendPrayerClick = onFriendPrayerClick,
+            onCoPray = viewModel::coPray,
+            onRetry = viewModel::refresh,
+            onNotificationsClick = onNotificationsClick,
+        ),
         snackbar = snackbar,
         unreadCount = unreadCount,
-        onNotificationsClick = onNotificationsClick,
     )
 }
+
+/**
+ * 홈 화면이 올리는 이벤트 묶음. 인자 수를 줄이려고 한 덩어리로 전달한다.
+ *
+ * @property onFilterChange 필터 변경.
+ * @property onCheck 체크 토글(기도제목 id, 새 값).
+ * @property onPrayerClick 내 카드 탭.
+ * @property onFriendPrayerClick 친구 카드 탭.
+ * @property onCoPray 친구 카드의 [함께 기도하기](원본 기도제목 id).
+ * @property onRetry 다시 시도.
+ * @property onNotificationsClick 🔔 탭.
+ */
+data class HomeActions(
+    val onFilterChange: (HomeFilter) -> Unit = {},
+    val onCheck: (String, Boolean) -> Unit = { _, _ -> },
+    val onPrayerClick: (String) -> Unit = {},
+    val onFriendPrayerClick: (FeedItem) -> Unit = {},
+    val onCoPray: (String) -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onNotificationsClick: () -> Unit = {},
+)
 
 /**
  * 홈 화면 본체.
  *
  * @param uiState 상태.
  * @param today 오늘 날짜(D+n 계산·헤더 날짜).
- * @param onFilterChange 필터 변경.
- * @param onCheck 체크 토글(기도제목 id, 새 값).
- * @param onPrayerClick 카드 탭.
- * @param onRetry 다시 시도.
+ * @param actions 화면 이벤트.
  * @param snackbar 스낵바 상태. 미리보기에서는 기본값.
  * @param unreadCount 안 읽은 알림 수(🔔 배지).
- * @param onNotificationsClick 🔔 탭.
  */
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
     today: LocalDate,
-    onFilterChange: (HomeFilter) -> Unit,
-    onCheck: (String, Boolean) -> Unit,
-    onPrayerClick: (String) -> Unit,
-    onRetry: () -> Unit,
+    actions: HomeActions,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     unreadCount: Long = 0,
-    onNotificationsClick: () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         LazyColumn(
@@ -134,32 +166,76 @@ fun HomeScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item { HomeHeader(uiState, today, unreadCount, onNotificationsClick) }
-            item { FilterRow(uiState.filter, onFilterChange) }
-            if (uiState.loadFailed && uiState.prayers == null) item { ErrorRow(onRetry = onRetry) }
-            when {
-                uiState.prayers == null && !uiState.loadFailed -> item { LoadingRow() }
-                uiState.prayers != null && uiState.prayers.isEmpty() ->
-                    item { EmptyState(stringResource(R.string.home_empty_title), stringResource(R.string.home_empty_body)) }
-                else ->
-                    items(uiState.prayers.orEmpty(), key = { it.id }) { prayer ->
-                        PrayerCard(
-                            title = prayer.title,
-                            meta = stringResource(
-                                R.string.prayer_meta_praying,
-                                PrayerDays.label(Instant.parse(prayer.createdAt), today, ZoneId.systemDefault()),
-                            ),
-                            category = prayer.category,
-                            pinned = prayer.isPinned,
-                            highlighted = prayer.isPinned,
-                            checked = prayer.checkedToday,
-                            onCheck = { onCheck(prayer.id, it) },
-                            onClick = { onPrayerClick(prayer.id) },
-                        )
-                    }
+            item { HomeHeader(uiState, today, unreadCount, actions.onNotificationsClick) }
+            item { FilterRow(uiState.filter, actions.onFilterChange) }
+            if (uiState.filter == HomeFilter.FRIENDS) {
+                friendItems(uiState, actions)
+            } else {
+                myItems(uiState, today, actions)
+                if (uiState.filter == HomeFilter.ALL) friendSection(uiState, actions)
             }
         }
         SnackbarHost(hostState = snackbar)
+    }
+}
+
+/** 내 기도제목 목록(전체·개인·중보 탭). 로딩·실패·빈 상태를 포함한다. */
+private fun LazyListScope.myItems(uiState: HomeUiState, today: LocalDate, actions: HomeActions) {
+    if (uiState.loadFailed && uiState.prayers == null) item { ErrorRow(onRetry = actions.onRetry) }
+    when {
+        uiState.prayers == null && !uiState.loadFailed -> item { LoadingRow() }
+        uiState.prayers != null && uiState.prayers.isEmpty() ->
+            item { EmptyState(stringResource(R.string.home_empty_title), stringResource(R.string.home_empty_body)) }
+        else ->
+            items(uiState.prayers.orEmpty(), key = { it.id }) { prayer ->
+                PrayerCard(
+                    title = prayer.title,
+                    meta = stringResource(
+                        R.string.prayer_meta_praying,
+                        PrayerDays.label(Instant.parse(prayer.createdAt), today, ZoneId.systemDefault()),
+                    ),
+                    category = prayer.category,
+                    pinned = prayer.isPinned,
+                    highlighted = prayer.isPinned,
+                    checked = prayer.checkedToday,
+                    onCheck = { actions.onCheck(prayer.id, it) },
+                    onClick = { actions.onPrayerClick(prayer.id) },
+                )
+            }
+    }
+}
+
+/** 전체 탭 아래쪽의 "친구의 기도제목" 구역. 친구 글이 하나도 없으면(또는 아직 못 읽었으면) 구역 자체를 그리지 않는다. */
+private fun LazyListScope.friendSection(uiState: HomeUiState, actions: HomeActions) {
+    val feed = uiState.friendPrayers.orEmpty()
+    if (feed.isEmpty()) return
+    item {
+        Text(
+            text = stringResource(R.string.home_friends_section),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+    }
+    friendCards(feed, actions)
+}
+
+/** 친구 탭: 친구 기도제목만. 로딩·실패·빈 상태를 포함한다. */
+private fun LazyListScope.friendItems(uiState: HomeUiState, actions: HomeActions) {
+    val feed = uiState.friendPrayers
+    if (uiState.feedFailed && feed == null) item { ErrorRow(onRetry = actions.onRetry) }
+    when {
+        feed == null && !uiState.feedFailed -> item { LoadingRow() }
+        feed != null && feed.isEmpty() ->
+            item { EmptyState(stringResource(R.string.feed_empty_title), stringResource(R.string.feed_empty_body)) }
+        else -> friendCards(feed.orEmpty(), actions)
+    }
+}
+
+/** 친구 기도제목 카드들. 키는 내 카드와 겹치지 않게 접두사를 붙인다(함께 기도 사본은 id 가 다르지만 안전하게). */
+private fun LazyListScope.friendCards(feed: List<FeedItem>, actions: HomeActions) {
+    items(feed, key = { "friend-" + it.prayer.id }) { item ->
+        FeedCard(item = item, onClick = { actions.onFriendPrayerClick(item) }, onCoPray = { actions.onCoPray(item.prayer.id) })
     }
 }
 
@@ -201,11 +277,12 @@ private fun HomeHeader(uiState: HomeUiState, today: LocalDate, unreadCount: Long
     }
 }
 
-/** 전체 / 개인 / 중보 세그먼트. */
+/** 전체 / 친구 / 개인 / 중보 세그먼트. */
 @Composable
 private fun FilterRow(filter: HomeFilter, onFilterChange: (HomeFilter) -> Unit) {
     val options = listOf(
         HomeFilter.ALL to R.string.filter_all,
+        HomeFilter.FRIENDS to R.string.filter_friends,
         HomeFilter.PERSONAL to R.string.filter_personal,
         HomeFilter.INTERCESSION to R.string.filter_intercession,
     )
@@ -246,14 +323,19 @@ private fun HomeScreenPreview() {
             samplePrayer("3", "엄마 무릎 수술 회복", PrayerCategory.INTERCESSION, daysAgo = 12),
             samplePrayer("4", "매일 아침 큐티 습관", PrayerCategory.PERSONAL, daysAgo = 21),
         )
+    val friend =
+        listOf(
+            FeedItem(
+                samplePrayer("f1", "어머니 건강 회복", PrayerCategory.INTERCESSION, daysAgo = 5),
+                UserSummary(id = "u2", handle = "minsu", displayName = "민수"),
+                coPraying = false,
+            ),
+        )
     PraylistTheme {
         HomeScreen(
-            uiState = HomeUiState(prayers = sample, totalCount = 4, checkedCount = 2),
+            uiState = HomeUiState(prayers = sample, friendPrayers = friend, totalCount = 4, checkedCount = 2),
             today = LocalDate.of(2026, 12, 14),
-            onFilterChange = {},
-            onCheck = { _, _ -> },
-            onPrayerClick = {},
-            onRetry = {},
+            actions = HomeActions(),
         )
     }
 }

@@ -24,10 +24,12 @@
     <string name="home_progress_all_done">오늘 기도를 모두 마쳤어요 🌿</string>
     <string name="home_progress_empty">기도제목을 만들면 매일 여기에 모여요</string>
     <string name="filter_all">전체</string>
+    <string name="filter_friends">친구</string>
     <string name="filter_personal">개인</string>
     <string name="filter_intercession">중보</string>
     <string name="home_empty_title">아직 기도제목이 없어요</string>
     <string name="home_empty_body">아래 ＋ 버튼으로 첫 기도제목을 적어 보세요</string>
+    <string name="home_friends_section">친구의 기도제목 🤝</string>
     <string name="load_failed">불러오지 못했어요. 인터넷 연결을 확인해 주세요.</string>
     <string name="retry">다시 시도</string>
     <string name="category_personal">개인</string>

@@ -49,6 +49,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.praylist.android.R
+import com.praylist.android.data.friend.FeedItem
 import com.praylist.android.data.notification.NotificationItem
 import com.praylist.android.data.notification.NotificationKind
 import com.praylist.android.notification.AppNotifications
@@ -192,6 +193,7 @@ private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<B
             composable<HomeDestination> {
                 HomeRoute(
                     onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) },
+                    onFriendPrayerClick = { item -> openFriendPrayer(navController, item) },
                     onNotificationsClick = { navController.navigate(NotificationsDestination) },
                 )
             }
@@ -203,11 +205,7 @@ private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<B
             }
             composable<BlockedUsersDestination> { BlockedUsersRoute(onBack = { navController.popBackStack() }) }
             composable<FriendsDestination> {
-                FriendsRoute(onPrayerClick = { item ->
-                    navController.navigate(
-                        FriendPrayerDestination(item.prayer.id, item.owner.id, item.owner.handle, item.owner.displayName),
-                    )
-                })
+                FriendsRoute(onPrayerClick = { item -> openFriendPrayer(navController, item) })
             }
             composable<FriendPrayerDestination> { FriendPrayerRoute(onBack = { navController.popBackStack() }) }
             composable<AnsweredDestination> {
@@ -227,6 +225,16 @@ private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<B
             }
         }
     }
+}
+
+/**
+ * 친구 기도제목 상세로 간다. 홈의 친구 카드와 친구 탭 피드 카드가 같이 쓴다.
+ *
+ * @param navController 내비게이션.
+ * @param item 누른 피드 항목.
+ */
+private fun openFriendPrayer(navController: NavHostController, item: FeedItem) {
+    navController.navigate(FriendPrayerDestination(item.prayer.id, item.owner.id, item.owner.handle, item.owner.displayName))
 }
 
 /**

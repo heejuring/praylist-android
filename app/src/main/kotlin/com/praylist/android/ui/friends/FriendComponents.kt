@@ -1,16 +1,19 @@
 /*
- * 파일 목적: 친구 탭과 친구 기도제목 상세가 함께 쓰는 작은 부품 — 이니셜 아바타, 이름 표시, 작은 버튼, 섹션 제목, 로딩, 카드 테두리.
+ * 파일 목적: 친구 탭·친구 기도제목 상세·홈이 함께 쓰는 부품 — 이니셜 아바타, 이름 표시, 작은 버튼, 섹션 제목, 로딩, 카드 테두리, 피드 카드.
  */
 package com.praylist.android.ui.friends
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -18,11 +21,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.praylist.android.R
+import com.praylist.android.data.friend.FeedItem
 import com.praylist.android.data.friend.UserSummary
+import com.praylist.android.ui.components.CategoryTag
 import com.praylist.android.ui.theme.GreenDeep
 import com.praylist.android.ui.theme.Mint
+import com.praylist.android.ui.theme.Peach
+import com.praylist.android.ui.theme.PeachDeep
 
 /**
  * 프로필 사진 대신 쓰는 이니셜 동그라미(사진 업로드는 Sprint 5).
@@ -84,3 +93,72 @@ internal fun cardBorder() = androidx.compose.foundation.BorderStroke(1.dp, Mater
 
 /** 이니셜 글자 크기를 바꾸는 아바타 지름 기준. */
 private const val AVATAR_LARGE_DP = 32
+
+/**
+ * 피드 카드: 주인 · 분류 · 제목 · 함께 기도 수 · [함께 기도하기]. 친구 탭 피드와 홈(전체·친구 탭)이 같이 쓴다.
+ *
+ * @param item 피드 항목.
+ * @param onClick 카드 탭(친구 기도제목 상세로).
+ * @param onCoPray 함께 기도하기 누름.
+ */
+@Composable
+fun FeedCard(item: FeedItem, onClick: () -> Unit, onCoPray: () -> Unit) {
+    val prayer = item.prayer
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = cardBorder()) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Avatar(item.owner, size = 24)
+                Text(
+                    stringResource(R.string.feed_owner, item.owner.displayName, item.owner.handle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                CategoryTag(prayer.category)
+            }
+            Text(prayer.title, style = MaterialTheme.typography.titleMedium)
+            prayer.content?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (prayer.coPrayerCount > 0) {
+                    Text(
+                        "🙏 " + stringResource(R.string.co_prayer_count, prayer.coPrayerCount),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PeachDeep,
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                CoPrayButton(coPraying = item.coPraying, onCoPray = onCoPray)
+            }
+        }
+    }
+}
+
+/**
+ * "함께 기도하기" 버튼. 이미 함께 기도 중이면 눌리지 않는 표시로 바뀐다.
+ *
+ * @param coPraying 이미 내 리스트에 있는지.
+ * @param onCoPray 누름.
+ */
+@Composable
+fun CoPrayButton(coPraying: Boolean, onCoPray: () -> Unit) {
+    if (coPraying) {
+        Text(stringResource(R.string.co_praying_label), style = MaterialTheme.typography.labelLarge, color = GreenDeep)
+    } else {
+        Button(
+            onClick = onCoPray,
+            shape = MaterialTheme.shapes.medium,
+            colors = ButtonDefaults.buttonColors(containerColor = Peach, contentColor = MaterialTheme.colorScheme.surface),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        ) { Text("🙏 " + stringResource(R.string.co_pray_button), style = MaterialTheme.typography.labelLarge) }
+    }
+}

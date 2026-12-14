@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +20,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -42,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -55,13 +52,11 @@ import com.praylist.android.data.friend.Relation
 import com.praylist.android.data.friend.UserSearchResponse
 import com.praylist.android.data.friend.UserSummary
 import com.praylist.android.data.prayer.PrayerCategory
-import com.praylist.android.ui.components.CategoryTag
 import com.praylist.android.ui.components.EmptyState
 import com.praylist.android.ui.components.ErrorRow
 import com.praylist.android.ui.home.samplePrayer
 import com.praylist.android.ui.theme.GreenDeep
 import com.praylist.android.ui.theme.Mint
-import com.praylist.android.ui.theme.Peach
 import com.praylist.android.ui.theme.PeachDeep
 import com.praylist.android.ui.theme.PraylistTheme
 import java.time.Instant
@@ -308,69 +303,6 @@ private fun RequestRow(request: FriendRequestResponse, actions: FriendsActions) 
                 TextButton(onClick = { actions.onDecline(request.id) }) { Text(stringResource(R.string.request_cancel)) }
             }
         }
-    }
-}
-
-/** 피드 카드: 주인 · 분류 · 제목 · 함께 기도 수 · [함께 기도하기]. */
-@Composable
-private fun FeedCard(item: FeedItem, onClick: () -> Unit, onCoPray: () -> Unit) {
-    val prayer = item.prayer
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = cardBorder()) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Avatar(item.owner, size = 24)
-                Text(
-                    stringResource(R.string.feed_owner, item.owner.displayName, item.owner.handle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                CategoryTag(prayer.category)
-            }
-            Text(prayer.title, style = MaterialTheme.typography.titleMedium)
-            prayer.content?.takeIf { it.isNotBlank() }?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (prayer.coPrayerCount > 0) {
-                    Text(
-                        "🙏 " + stringResource(R.string.co_prayer_count, prayer.coPrayerCount),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = PeachDeep,
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                CoPrayButton(coPraying = item.coPraying, onCoPray = onCoPray)
-            }
-        }
-    }
-}
-
-/**
- * "함께 기도하기" 버튼. 이미 함께 기도 중이면 눌리지 않는 표시로 바뀐다.
- *
- * @param coPraying 이미 내 리스트에 있는지.
- * @param onCoPray 누름.
- */
-@Composable
-fun CoPrayButton(coPraying: Boolean, onCoPray: () -> Unit) {
-    if (coPraying) {
-        Text(stringResource(R.string.co_praying_label), style = MaterialTheme.typography.labelLarge, color = GreenDeep)
-    } else {
-        Button(
-            onClick = onCoPray,
-            shape = MaterialTheme.shapes.medium,
-            colors = ButtonDefaults.buttonColors(containerColor = Peach, contentColor = MaterialTheme.colorScheme.surface),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-        ) { Text("🙏 " + stringResource(R.string.co_pray_button), style = MaterialTheme.typography.labelLarge) }
     }
 }
 
