@@ -80,7 +80,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // 운영 서버 주소(Sprint 6 에 도메인을 정하면 바꾼다). 릴리스는 HTTPS 만 허용한다.
-            buildConfigField("String", "API_BASE_URL", "\"${localProperty("api.releaseBaseUrl", "https://api.praylist.app/")}\"")
+            buildConfigField("String", "API_BASE_URL", "\"${localProperty("api.releaseBaseUrl", "https://praylist.jindocard.com/")}\"")
             manifestPlaceholders["usesCleartextTraffic"] = "false"
             if (keystoreFile.exists()) signingConfig = signingConfigs.getByName("release")
         }
