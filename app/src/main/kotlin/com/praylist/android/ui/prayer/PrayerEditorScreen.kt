@@ -138,28 +138,7 @@ fun PrayerEditorScreen(
             }
         }
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            FieldLabel(stringResource(R.string.editor_title_label))
-            OutlinedTextField(
-                value = uiState.title,
-                onValueChange = onTitleChange,
-                placeholder = { Text(stringResource(R.string.editor_title_placeholder)) },
-                isError = uiState.titleError,
-                supportingText = if (uiState.titleError) ({ Text(stringResource(R.string.editor_title_required)) }) else null,
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
-                colors = fieldColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            FieldLabel(stringResource(R.string.editor_content_label))
-            OutlinedTextField(
-                value = uiState.content,
-                onValueChange = onContentChange,
-                placeholder = { Text(stringResource(R.string.editor_content_placeholder)) },
-                minLines = 3,
-                shape = MaterialTheme.shapes.medium,
-                colors = fieldColors(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
-            )
+            TextFields(uiState, onTitleChange, onContentChange)
             CategoryRow(uiState.category, onCategoryChange)
             VisibilityRow(uiState.visibility, onVisibilityChange)
             MediaSection(uiState, onAddMedia, onRemovePending, onRemoveExisting)
@@ -192,6 +171,54 @@ fun PrayerEditorScreen(
             Text(text = label, style = MaterialTheme.typography.labelLarge)
         }
     }
+}
+
+/**
+ * 제목·내용 입력칸. 비었거나 서버 한도(제목 100자·내용 2000자)를 넘으면 칸 아래에 이유를 보여 준다.
+ *
+ * @param uiState 입력 상태.
+ * @param onTitleChange 제목 변경.
+ * @param onContentChange 내용 변경.
+ */
+@Composable
+private fun TextFields(uiState: PrayerEditorUiState, onTitleChange: (String) -> Unit, onContentChange: (String) -> Unit) {
+    FieldLabel(stringResource(R.string.editor_title_label))
+    OutlinedTextField(
+        value = uiState.title,
+        onValueChange = onTitleChange,
+        placeholder = { Text(stringResource(R.string.editor_title_placeholder)) },
+        isError = uiState.titleError || uiState.titleTooLong,
+        // 비었을 때와 너무 길 때 문구가 다르다. 길이 한도는 서버와 같은 값(ViewModel 상수).
+        supportingText =
+        when {
+            uiState.titleError -> ({ Text(stringResource(R.string.editor_title_required)) })
+            uiState.titleTooLong -> {
+                { Text(stringResource(R.string.editor_title_too_long, PrayerEditorViewModel.TITLE_MAX_LENGTH)) }
+            }
+            else -> null
+        },
+        singleLine = true,
+        shape = MaterialTheme.shapes.medium,
+        colors = fieldColors(),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    FieldLabel(stringResource(R.string.editor_content_label))
+    OutlinedTextField(
+        value = uiState.content,
+        onValueChange = onContentChange,
+        placeholder = { Text(stringResource(R.string.editor_content_placeholder)) },
+        isError = uiState.contentTooLong,
+        supportingText =
+        if (uiState.contentTooLong) {
+            ({ Text(stringResource(R.string.editor_content_too_long, PrayerEditorViewModel.CONTENT_MAX_LENGTH)) })
+        } else {
+            null
+        },
+        minLines = 3,
+        shape = MaterialTheme.shapes.medium,
+        colors = fieldColors(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+    )
 }
 
 /** 첨부 섹션: 서버에 있는 것 + 아직 안 올린 것 썸네일, 끝에 ＋ 버튼. 탭하면 전체 화면 보기. */

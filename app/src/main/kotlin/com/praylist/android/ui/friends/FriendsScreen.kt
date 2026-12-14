@@ -77,6 +77,9 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, viewModel: FriendsViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // 탭에 들어올 때마다(다른 탭·상세에서 돌아올 때 포함) 서버에서 다시 읽는다. 상대가 그사이 신청을 수락했거나
+    // 새 기도제목을 올렸을 수 있는데, ViewModel 은 탭을 오가도 살아 있어 init 만으로는 갱신되지 않는다(에뮬레이터 테스트에서 발견).
+    LaunchedEffect(Unit) { viewModel.refresh() }
     val snackbar = remember { SnackbarHostState() }
     uiState.message?.let { messageRes ->
         val text = stringResource(messageRes)

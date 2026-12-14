@@ -98,11 +98,7 @@ constructor(private val repository: FriendRepository) : ViewModel() {
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), FriendsUiState())
 
-    init {
-        refresh()
-    }
-
-    /** 피드·친구·신청을 다시 읽는다. */
+    /** 피드·친구·신청을 다시 읽는다. 화면이 보일 때마다 [FriendsRoute] 가 부른다(init 에서 부르면 첫 진입에 두 번 읽게 된다). */
     fun refresh() {
         viewModelScope.launch { loadFailed.value = !runServerCall("친구 목록") { repository.refresh() } }
     }

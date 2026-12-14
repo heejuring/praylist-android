@@ -63,6 +63,8 @@
     <string name="editor_media_upload_failed">기도제목은 저장됐지만 일부 사진·영상을 올리지 못했어요. 저장을 다시 눌러 주세요.</string>
     <string name="editor_save">저장하기</string>
     <string name="editor_title_required">제목을 적어 주세요</string>
+    <string name="editor_title_too_long">제목은 %1$d자까지 적을 수 있어요</string>
+    <string name="editor_content_too_long">내용은 %1$d자까지 적을 수 있어요</string>
     <string name="save_failed">저장하지 못했어요. 인터넷 연결을 확인해 주세요.</string>
 
     <!-- 상세 (S4) · 응답 기록 (S5) -->

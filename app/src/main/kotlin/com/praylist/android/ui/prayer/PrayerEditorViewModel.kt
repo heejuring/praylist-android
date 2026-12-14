@@ -3,7 +3,9 @@
  *
  * 이 파일이 존재하는 이유:
  *  - 같은 화면으로 "새로 작성"과 "편집"을 모두 처리한다. 경로의 prayerId 유무로 모드를 정한다.
- *  - 입력 검증(제목 필수)은 여기서 하고, 서버 검증(길이·파일 형식)은 서버가 400 으로 거른다.
+ *  - 입력 검증(제목 필수, 제목·내용 길이)은 여기서 한다. 서버도 같은 길이로 400 을 돌려주지만, 앱이 먼저 막아야
+ *    "인터넷 연결을 확인해 주세요"라는 엉뚱한 문구 대신 정확한 이유를 보여 줄 수 있다(에뮬레이터 테스트에서 발견).
+ *  - 파일 형식·크기 검증은 서버가 400 으로 거른다.
  *  - 사진·영상은 글이 저장된 뒤 하나씩 올린다. 일부가 실패해도 글은 남고, 안 올라간 것만 다시 시도할 수 있다.
  */
 package com.praylist.android.ui.prayer
@@ -46,6 +48,8 @@ import retrofit2.HttpException
  * @property existingMedia 이미 서버에 있는 사진·영상(편집 모드). 삭제 표시한 것은 빠져 있다.
  * @property pendingUris 아직 안 올린 폰 안의 사진·영상.
  * @property titleError 제목이 비어 저장을 막았는지.
+ * @property titleTooLong 제목이 [TITLE_MAX_LENGTH] 자를 넘어 저장을 막았는지.
+ * @property contentTooLong 내용이 [CONTENT_MAX_LENGTH] 자를 넘어 저장을 막았는지.
  * @property saving 저장 중(버튼 비활성).
  * @property uploadProgress 업로드 진행(끝난 개수, 전체). 업로드 중이 아니면 null.
  * @property saveFailed 글 저장 실패.
@@ -61,6 +65,8 @@ data class PrayerEditorUiState(
     val existingMedia: List<PrayerMedia> = emptyList(),
     val pendingUris: List<Uri> = emptyList(),
     val titleError: Boolean = false,
+    val titleTooLong: Boolean = false,
+    val contentTooLong: Boolean = false,
     val saving: Boolean = false,
     val uploadProgress: Pair<Int, Int>? = null,
     val saveFailed: Boolean = false,
@@ -112,10 +118,10 @@ constructor(
     }
 
     /** @param value 새 제목. */
-    fun setTitle(value: String) = _uiState.update { it.copy(title = value, titleError = false) }
+    fun setTitle(value: String) = _uiState.update { it.copy(title = value, titleError = false, titleTooLong = false) }
 
     /** @param value 새 내용. */
-    fun setContent(value: String) = _uiState.update { it.copy(content = value) }
+    fun setContent(value: String) = _uiState.update { it.copy(content = value, contentTooLong = false) }
 
     /** @param value 새 분류. */
     fun setCategory(value: PrayerCategory) = _uiState.update { it.copy(category = value) }
@@ -145,12 +151,21 @@ constructor(
         _uiState.update { s -> s.copy(existingMedia = s.existingMedia.filterNot { it.id == mediaId }) }
     }
 
-    /** 저장한다. 제목이 비어 있으면 저장하지 않고 [PrayerEditorUiState.titleError] 를 켠다. */
+    /**
+     * 저장한다. 제목이 비어 있으면 [PrayerEditorUiState.titleError], 제목·내용이 서버 한도(100자·2000자)를 넘으면
+     * [PrayerEditorUiState.titleTooLong]·[PrayerEditorUiState.contentTooLong] 을 켜고 저장하지 않는다.
+     */
     fun save() {
         val state = _uiState.value
         if (state.saving) return
         if (state.title.isBlank()) {
             _uiState.update { it.copy(titleError = true) }
+            return
+        }
+        val titleTooLong = state.title.trim().length > TITLE_MAX_LENGTH
+        val contentTooLong = state.content.trim().length > CONTENT_MAX_LENGTH
+        if (titleTooLong || contentTooLong) {
+            _uiState.update { it.copy(titleTooLong = titleTooLong, contentTooLong = contentTooLong) }
             return
         }
         _uiState.update { it.copy(saving = true, saveFailed = false, mediaFailed = false) }
@@ -243,5 +258,14 @@ constructor(
                 existingMedia = p.media,
             )
         }
+    }
+
+    /** 화면도 같이 쓰는 입력 한도. */
+    companion object {
+        /** 제목 최대 글자 수. 서버 `CreatePrayerRequest` 의 `@Size(max = 100)` 과 같아야 한다. */
+        const val TITLE_MAX_LENGTH = 100
+
+        /** 내용 최대 글자 수. 서버의 `@Size(max = 2000)` 과 같아야 한다. */
+        const val CONTENT_MAX_LENGTH = 2000
     }
 }

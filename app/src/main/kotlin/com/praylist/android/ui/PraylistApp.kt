@@ -8,6 +8,10 @@
  */
 package com.praylist.android.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +51,7 @@ import androidx.navigation.compose.rememberNavController
 import com.praylist.android.R
 import com.praylist.android.data.notification.NotificationItem
 import com.praylist.android.data.notification.NotificationKind
+import com.praylist.android.notification.AppNotifications
 import com.praylist.android.ui.answered.AnsweredRoute
 import com.praylist.android.ui.friends.FriendPrayerRoute
 import com.praylist.android.ui.friends.FriendsRoute
@@ -146,6 +152,16 @@ private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<B
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val onTab = tabs.any { tab -> backStack?.destination?.hasRoute(tab.destination::class) == true }
+    // Android 13+ 는 알림 권한을 사용자가 허락해야 리마인더·소식 알림이 뜬다. 리마인더는 기본으로 켜져 있어서
+    // 설정 화면에서 토글을 건드리지 않으면 권한을 물어볼 기회가 없었다(에뮬레이터 테스트에서 발견). 메인 화면이 처음
+    // 뜰 때 한 번 묻는다. 거절하면 시스템이 알아서 더 묻지 않으며, 마이 › 알림 설정에서 다시 켤 때 또 묻는다.
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !AppNotifications.canPost(context)) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     // 소식 알림을 탭해 앱이 열렸으면 알림 화면으로 간다(한 번만).
     LaunchedEffect(openNotifications.value) {
         if (openNotifications.value) {
