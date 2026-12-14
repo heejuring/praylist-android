@@ -28,7 +28,9 @@ val localProperties =
         if (file.exists()) file.inputStream().use(::load)
     }
 
-fun localProperty(key: String, default: String = ""): String = localProperties.getProperty(key, default)
+// 키가 없거나 값이 비어 있으면(local.properties 에 "api.baseUrl=" 처럼 빈 줄만 있는 경우) 기본값을 쓴다.
+// 빈 문자열을 그대로 넘기면 Retrofit 이 "URL scheme 이 없다"며 앱 시작 시 죽는다(에뮬레이터 테스트에서 발견).
+fun localProperty(key: String, default: String = ""): String = localProperties.getProperty(key)?.takeIf { it.isNotBlank() } ?: default
 
 // 릴리스 서명 정보는 keystore.properties(Git 제외)에서 읽는다. 파일이 없으면(CI) 서명 없이 빌드만 된다(Sprint 6).
 // 키 이름: storeFile, storePassword, keyAlias, keyPassword
