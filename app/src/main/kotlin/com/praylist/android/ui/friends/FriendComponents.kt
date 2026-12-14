@@ -3,6 +3,7 @@
  */
 package com.praylist.android.ui.friends
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -21,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,9 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praylist.android.R
 import com.praylist.android.data.friend.FeedItem
 import com.praylist.android.data.friend.UserSummary
+import com.praylist.android.data.prayer.Prayer
 import com.praylist.android.ui.components.CategoryTag
 import com.praylist.android.ui.theme.GreenDeep
 import com.praylist.android.ui.theme.Mint
@@ -107,22 +114,28 @@ private const val AVATAR_LARGE_DP = 32
  * @param onClick 카드 탭(친구 기도제목 상세로).
  * @param onCoPray 함께 기도하기 누름.
  * @param onCancelCoPray "함께 기도 중 ✓" 을 눌러 취소를 확인했을 때.
+ * @param onOwnerClick 주인(아바타·이름)을 눌렀을 때(친구 프로필로).
  */
 @Composable
-fun FeedCard(item: FeedItem, onClick: () -> Unit, onCoPray: () -> Unit, onCancelCoPray: () -> Unit = {}) {
+fun FeedCard(item: FeedItem, onClick: () -> Unit, onCoPray: () -> Unit, onCancelCoPray: () -> Unit = {}, onOwnerClick: () -> Unit = {}) {
     val prayer = item.prayer
     Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = cardBorder()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Avatar(item.owner, size = 24)
-                Text(
-                    stringResource(R.string.feed_owner, item.owner.displayName, item.owner.handle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f).clickable(onClick = onOwnerClick),
+                ) {
+                    Avatar(item.owner, size = 24)
+                    Text(
+                        stringResource(R.string.feed_owner, item.owner.displayName, item.owner.handle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 CategoryTag(prayer.category)
             }
             Text(prayer.title, style = MaterialTheme.typography.titleMedium)
@@ -136,13 +149,7 @@ fun FeedCard(item: FeedItem, onClick: () -> Unit, onCoPray: () -> Unit, onCancel
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (prayer.coPrayerCount > 0) {
-                    Text(
-                        "🙏 " + stringResource(R.string.co_prayer_count, prayer.coPrayerCount),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = PeachDeep,
-                    )
-                }
+                CoPrayerCount(prayer)
                 Spacer(modifier = Modifier.weight(1f))
                 CoPrayButton(coPraying = item.coPraying, onCoPray = onCoPray, onCancel = onCancelCoPray)
             }
@@ -188,4 +195,58 @@ fun CoPrayButton(coPraying: Boolean, onCoPray: () -> Unit, onCancel: () -> Unit 
             modifier = modifier,
         ) { Text("🙏 " + stringResource(R.string.co_pray_button), style = MaterialTheme.typography.labelLarge) }
     }
+}
+
+/**
+ * "🙏 n명이 함께 기도하고 있어요". 누르면 누가 함께 기도하는지 목록 창이 뜬다. 0명이면 아무것도 그리지 않는다.
+ *
+ * @param prayer 원본 기도제목(내 것 또는 친구 것).
+ * @param modifier 호출자 여백.
+ */
+@Composable
+fun CoPrayerCount(prayer: Prayer, modifier: Modifier = Modifier) {
+    if (prayer.coPrayerCount <= 0) return
+    var open by remember { mutableStateOf(false) }
+    Text(
+        "🙏 " + stringResource(R.string.co_prayer_count, prayer.coPrayerCount),
+        style = MaterialTheme.typography.labelSmall,
+        color = PeachDeep,
+        modifier = modifier.clickable { open = true },
+    )
+    if (open) CoPrayersDialog(prayerId = prayer.id, onDismiss = { open = false })
+}
+
+/**
+ * 함께 기도하는 사람 목록 창. 열릴 때 서버에서 읽는다.
+ *
+ * @param prayerId 원본.
+ * @param onDismiss 닫기.
+ * @param viewModel 목록 읽기(화면당 하나를 같이 쓴다. 창은 한 번에 하나만 열린다).
+ */
+@Composable
+private fun CoPrayersDialog(prayerId: String, onDismiss: () -> Unit, viewModel: CoPrayersViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(prayerId) { viewModel.load(prayerId) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.co_prayers_title)) },
+        text = {
+            val people = state.people
+            when {
+                state.failed -> Text(stringResource(R.string.co_prayers_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                people == null -> LoadingRow()
+                people.isEmpty() -> Text(stringResource(R.string.co_prayers_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else ->
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(people, key = { it.id }) { person ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Avatar(person, size = 32)
+                                PersonName(person)
+                            }
+                        }
+                    }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
 }

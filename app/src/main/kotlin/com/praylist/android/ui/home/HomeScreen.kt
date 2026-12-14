@@ -56,6 +56,7 @@ import com.praylist.android.data.prayer.Prayer
 import com.praylist.android.data.prayer.PrayerCategory
 import com.praylist.android.data.prayer.PrayerStatus
 import com.praylist.android.data.prayer.PrayerVisibility
+import com.praylist.android.data.prayer.SourceInfo
 import com.praylist.android.ui.components.EmptyState
 import com.praylist.android.ui.components.ErrorRow
 import com.praylist.android.ui.components.PrayerCard
@@ -73,6 +74,7 @@ import java.util.Locale
  *
  * @param onPrayerClick 내 카드를 눌렀을 때(상세로).
  * @param onFriendPrayerClick 친구 카드를 눌렀을 때(친구 기도제목 상세로).
+ * @param onOwnerClick 친구 이름을 눌렀을 때(친구 프로필로).
  * @param onNotificationsClick 🔔 을 눌렀을 때(알림 화면으로).
  * @param viewModel Hilt 가 만든 [HomeViewModel].
  * @param badgeViewModel 안 읽은 알림 수.
@@ -81,6 +83,7 @@ import java.util.Locale
 fun HomeRoute(
     onPrayerClick: (String) -> Unit,
     onFriendPrayerClick: (FeedItem) -> Unit,
+    onOwnerClick: (UserSummary) -> Unit,
     onNotificationsClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
     badgeViewModel: NotificationBadgeViewModel = hiltViewModel(),
@@ -113,6 +116,7 @@ fun HomeRoute(
             onCheck = viewModel::setChecked,
             onPrayerClick = onPrayerClick,
             onFriendPrayerClick = onFriendPrayerClick,
+            onOwnerClick = onOwnerClick,
             onCoPray = viewModel::coPray,
             onCancelCoPray = viewModel::cancelCoPray,
             onRetry = viewModel::refresh,
@@ -130,6 +134,7 @@ fun HomeRoute(
  * @property onCheck 체크 토글(기도제목 id, 새 값).
  * @property onPrayerClick 내 카드 탭.
  * @property onFriendPrayerClick 친구 카드 탭.
+ * @property onOwnerClick 친구 이름(피드 카드의 주인, 내 사본의 원본 주인)을 눌렀을 때(친구 프로필로).
  * @property onCoPray 친구 카드의 [함께 기도하기](원본 기도제목 id).
  * @property onCancelCoPray 친구 카드의 "함께 기도 중 ✓" 을 눌러 취소를 확인했을 때(원본 기도제목 id).
  * @property onRetry 다시 시도.
@@ -140,6 +145,7 @@ data class HomeActions(
     val onCheck: (String, Boolean) -> Unit = { _, _ -> },
     val onPrayerClick: (String) -> Unit = {},
     val onFriendPrayerClick: (FeedItem) -> Unit = {},
+    val onOwnerClick: (UserSummary) -> Unit = {},
     val onCoPray: (String) -> Unit = {},
     val onCancelCoPray: (String) -> Unit = {},
     val onRetry: () -> Unit = {},
@@ -203,6 +209,8 @@ private fun LazyListScope.myItems(uiState: HomeUiState, today: LocalDate, action
                     checked = prayer.checkedToday,
                     onCheck = { actions.onCheck(prayer.id, it) },
                     onClick = { actions.onPrayerClick(prayer.id) },
+                    owner = prayer.source?.owner(),
+                    onOwnerClick = { prayer.source?.owner()?.let(actions.onOwnerClick) },
                 )
             }
     }
@@ -243,6 +251,7 @@ private fun LazyListScope.friendCards(feed: List<FeedItem>, actions: HomeActions
             onClick = { actions.onFriendPrayerClick(item) },
             onCoPray = { actions.onCoPray(item.prayer.id) },
             onCancelCoPray = { actions.onCancelCoPray(item.prayer.id) },
+            onOwnerClick = { actions.onOwnerClick(item.owner) },
         )
     }
 }
@@ -380,6 +389,9 @@ internal fun samplePrayer(
         totalCheckCount = daysAgo.toInt(),
     )
 }
+
+/** 사본의 원본 정보를 사람 요약으로. 서버가 ownerId 를 주기 전 캐시엔 id 가 비어 있어도 이름은 보여 준다. */
+internal fun SourceInfo.owner(): UserSummary = UserSummary(id = ownerId, handle = ownerHandle, displayName = ownerDisplayName)
 
 /** 배지에 보여 줄 최대 숫자. 50개까지만 받으므로 그 이상은 의미가 없다. */
 private const val MAX_BADGE = 50L

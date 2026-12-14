@@ -20,6 +20,10 @@ enum class NotificationKind {
     @SerialName("prayed")
     PRAYED,
 
+    /** 친구가 내 기도제목을 함께 기도하기 시작했다(사본을 가져감). */
+    @SerialName("co_pray")
+    CO_PRAY,
+
     /** 내가 함께 기도하던 원본이 응답받았다. */
     @SerialName("answered")
     ANSWERED,

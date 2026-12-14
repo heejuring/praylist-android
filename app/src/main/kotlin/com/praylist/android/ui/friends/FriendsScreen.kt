@@ -67,10 +67,11 @@ import java.time.format.DateTimeFormatter
  * 친구 탭 진입점. ViewModel 을 붙이고 스낵바 문구를 처리한다.
  *
  * @param onPrayerClick 피드 카드 탭 → 친구 기도제목 상세.
+ * @param onProfileClick 친구를 눌렀을 때 → 친구 프로필.
  * @param viewModel Hilt 가 넣어 준다.
  */
 @Composable
-fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, viewModel: FriendsViewModel = hiltViewModel()) {
+fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, onProfileClick: (UserSummary) -> Unit, viewModel: FriendsViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // 탭에 들어올 때마다(다른 탭·상세에서 돌아올 때 포함) 서버에서 다시 읽는다. 상대가 그사이 신청을 수락했거나
     // 새 기도제목을 올렸을 수 있는데, ViewModel 은 탭을 오가도 살아 있어 init 만으로는 갱신되지 않는다(에뮬레이터 테스트에서 발견).
@@ -97,6 +98,7 @@ fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, viewModel: FriendsViewModel 
             onCancelCoPray = viewModel::cancelCoPray,
             onTabChange = viewModel::selectTab,
             onPrayerClick = onPrayerClick,
+            onProfileClick = onProfileClick,
             onRetry = viewModel::refresh,
         ),
         snackbar = snackbar,
@@ -116,6 +118,7 @@ fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, viewModel: FriendsViewModel 
  * @property onCancelCoPray 함께 기도 취소(기도제목 ID).
  * @property onTabChange 하위 탭 변경.
  * @property onPrayerClick 피드 카드 탭.
+ * @property onProfileClick 친구(피드 카드 주인·친구 목록 행)를 눌렀을 때(프로필로).
  * @property onRetry 로딩 재시도.
  */
 data class FriendsActions(
@@ -129,6 +132,7 @@ data class FriendsActions(
     val onCancelCoPray: (String) -> Unit = {},
     val onTabChange: (FriendsTab) -> Unit = {},
     val onPrayerClick: (FeedItem) -> Unit = {},
+    val onProfileClick: (UserSummary) -> Unit = {},
     val onRetry: () -> Unit = {},
 )
 
@@ -190,6 +194,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(uiState: Fr
                     onClick = { actions.onPrayerClick(item) },
                     onCoPray = { actions.onCoPray(item.prayer.id) },
                     onCancelCoPray = { actions.onCancelCoPray(item.prayer.id) },
+                    onOwnerClick = { actions.onProfileClick(item.owner) },
                 )
             }
     }
@@ -202,7 +207,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.friendItems(uiState: 
         friends == null && !uiState.loadFailed -> item { LoadingRow() }
         friends != null && friends.isEmpty() ->
             item { EmptyState(stringResource(R.string.friends_empty_title), stringResource(R.string.friends_empty_body)) }
-        else -> items(friends.orEmpty(), key = { it.user.id }) { FriendRow(it, onUnfriend = { actions.onUnfriend(it.user.id) }) }
+        else ->
+            items(friends.orEmpty(), key = { it.user.id }) {
+                FriendRow(it, onClick = { actions.onProfileClick(it.user) }, onUnfriend = { actions.onUnfriend(it.user.id) })
+            }
     }
 }
 
@@ -314,11 +322,11 @@ private fun RequestRow(request: FriendRequestResponse, actions: FriendsActions) 
     }
 }
 
-/** 친구 한 명 + 친구 끊기(확인 창). */
+/** 친구 한 명(누르면 프로필) + 친구 끊기(확인 창). */
 @Composable
-private fun FriendRow(friend: FriendResponse, onUnfriend: () -> Unit) {
+private fun FriendRow(friend: FriendResponse, onClick: () -> Unit, onUnfriend: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = cardBorder()) {
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = cardBorder()) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,

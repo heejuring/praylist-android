@@ -8,6 +8,7 @@
 package com.praylist.android.ui.prayer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.praylist.android.R
 import com.praylist.android.core.date.PrayerDays
+import com.praylist.android.data.friend.UserSummary
 import com.praylist.android.data.prayer.Prayer
 import com.praylist.android.data.prayer.PrayerCategory
 import com.praylist.android.data.prayer.PrayerStatus
@@ -66,6 +68,8 @@ import com.praylist.android.ui.components.CheckCircle
 import com.praylist.android.ui.components.MediaItemUi
 import com.praylist.android.ui.components.MediaRow
 import com.praylist.android.ui.components.MediaViewerDialog
+import com.praylist.android.ui.friends.CoPrayerCount
+import com.praylist.android.ui.home.owner
 import com.praylist.android.ui.home.samplePrayer
 import com.praylist.android.ui.theme.Butter
 import com.praylist.android.ui.theme.ButterDeep
@@ -84,10 +88,16 @@ import java.time.format.DateTimeFormatter
  *
  * @param onBack 뒤로.
  * @param onEdit 편집 화면으로(기도제목 id).
+ * @param onProfileClick 사본의 원본 주인을 눌렀을 때(친구 프로필로).
  * @param viewModel Hilt 가 만든 [PrayerDetailViewModel].
  */
 @Composable
-fun PrayerDetailRoute(onBack: () -> Unit, onEdit: (String) -> Unit, viewModel: PrayerDetailViewModel = hiltViewModel()) {
+fun PrayerDetailRoute(
+    onBack: () -> Unit,
+    onEdit: (String) -> Unit,
+    onProfileClick: (UserSummary) -> Unit = {},
+    viewModel: PrayerDetailViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(uiState.deleted, uiState.notFound) { if (uiState.deleted || uiState.notFound) onBack() }
@@ -108,6 +118,7 @@ fun PrayerDetailRoute(onBack: () -> Unit, onEdit: (String) -> Unit, viewModel: P
         onDelete = viewModel::delete,
         onAnswer = viewModel::answer,
         snackbar = snackbar,
+        onProfileClick = onProfileClick,
         comments = { CommentsSection(onMessage = { res -> viewModel.showMessage(res) }) },
     )
 }
@@ -127,6 +138,7 @@ private fun PrayerDetailViewModel.prayerIdForEdit(): String = uiState.value.pray
  * @param onDelete 삭제 확정.
  * @param onAnswer 응답 처리(기록).
  * @param snackbar 스낵바.
+ * @param onProfileClick 사본의 원본 주인을 눌렀을 때(친구 프로필로).
  * @param comments 댓글 영역(Route 가 넣는다. 미리보기는 비움).
  */
 @Composable
@@ -140,6 +152,7 @@ fun PrayerDetailScreen(
     onDelete: () -> Unit,
     onAnswer: (String) -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    onProfileClick: (UserSummary) -> Unit = {},
     comments: @Composable () -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -183,6 +196,7 @@ fun PrayerDetailScreen(
                 today = today,
                 onCheck = onCheck,
                 onAnswerClick = { answerSheet = true },
+                onProfileClick = onProfileClick,
                 modifier = Modifier.weight(1f),
             )
         } else {
@@ -225,6 +239,7 @@ private fun PrayerBody(
     today: LocalDate,
     onCheck: (Boolean) -> Unit,
     onAnswerClick: () -> Unit,
+    onProfileClick: (UserSummary) -> Unit,
     modifier: Modifier = Modifier,
     comments: @Composable () -> Unit = {},
 ) {
@@ -266,7 +281,7 @@ private fun PrayerBody(
                 Text(text = content, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
             }
         }
-        CoPrayInfo(prayer)
+        CoPrayInfo(prayer, onProfileClick)
         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = cardBorder()) {
             Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -311,7 +326,7 @@ private fun PrayerBody(
  * 둘 다 아니면 아무것도 그리지 않는다.
  */
 @Composable
-private fun CoPrayInfo(prayer: Prayer) {
+private fun CoPrayInfo(prayer: Prayer, onProfileClick: (UserSummary) -> Unit) {
     val source = prayer.source
     if (source == null && prayer.coPrayerCount == 0) return
     Surface(shape = MaterialTheme.shapes.medium, color = PeachSoft) {
@@ -321,18 +336,13 @@ private fun CoPrayInfo(prayer: Prayer) {
                     "🔗 " + stringResource(R.string.detail_source, source.ownerDisplayName, source.ownerHandle),
                     style = MaterialTheme.typography.bodySmall,
                     color = PeachDeep,
+                    modifier = Modifier.clickable { onProfileClick(source.owner()) },
                 )
                 if (source.status == PrayerStatus.ANSWERED) {
                     Text(stringResource(R.string.detail_source_answered), style = MaterialTheme.typography.labelLarge, color = ButterDeep)
                 }
             }
-            if (prayer.coPrayerCount > 0) {
-                Text(
-                    "🙏 " + stringResource(R.string.co_prayer_count, prayer.coPrayerCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = PeachDeep,
-                )
-            }
+            CoPrayerCount(prayer)
         }
     }
 }

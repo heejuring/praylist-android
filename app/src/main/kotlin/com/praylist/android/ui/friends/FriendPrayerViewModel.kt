@@ -34,6 +34,7 @@ import retrofit2.HttpException
  * 친구 기도제목 상세 상태.
  *
  * @property prayer 기도제목. 로딩 전 null.
+ * @property ownerId 주인 사용자 ID(프로필로 갈 때).
  * @property ownerHandle 주인 @아이디.
  * @property ownerDisplayName 주인 닉네임.
  * @property coPraying 내가 이미 함께 기도 중인지.
@@ -43,6 +44,7 @@ import retrofit2.HttpException
  */
 data class FriendPrayerUiState(
     val prayer: Prayer? = null,
+    val ownerId: String = "",
     val ownerHandle: String = "",
     val ownerDisplayName: String = "",
     val coPraying: Boolean = false,
@@ -72,7 +74,9 @@ constructor(
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<FriendPrayerDestination>()
     private val local =
-        MutableStateFlow(FriendPrayerUiState(ownerHandle = route.ownerHandle, ownerDisplayName = route.ownerDisplayName))
+        MutableStateFlow(
+            FriendPrayerUiState(ownerId = route.ownerId, ownerHandle = route.ownerHandle, ownerDisplayName = route.ownerDisplayName),
+        )
 
     /** 화면 상태. coPraying 은 피드 상태를 따라간다(피드에 없으면 로컬 값). */
     val uiState: StateFlow<FriendPrayerUiState> =

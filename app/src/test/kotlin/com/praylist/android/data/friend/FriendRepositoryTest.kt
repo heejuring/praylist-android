@@ -95,7 +95,11 @@ class FriendRepositoryTest {
     @Test
     fun `함께 기도하기는 내 홈 목록에 사본을 넣고 피드 항목을 coPraying 으로 바꾼다`() = runTest {
         repository.refresh()
-        val copy = prayer("c1").copy(source = SourceInfo("p1", "jihye", "지혜", PrayerStatus.PRAYING), category = PrayerCategory.INTERCESSION)
+        val copy =
+            prayer("c1").copy(
+                source = SourceInfo("p1", "u-jihye", "jihye", "지혜", PrayerStatus.PRAYING),
+                category = PrayerCategory.INTERCESSION,
+            )
         coEvery { prayerApi.coPray("p1", "2026-12-14") } returns copy
 
         repository.coPray("p1")

@@ -8,6 +8,7 @@
  */
 package com.praylist.android.data.prayer
 
+import com.praylist.android.data.friend.UserSummary
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
@@ -107,12 +108,19 @@ data class Prayer(
  * "함께 기도하기" 사본이 가리키는 원본 정보.
  *
  * @property prayerId 원본 기도제목.
+ * @property ownerId 원본 주인의 사용자 ID(프로필로 갈 때). 서버가 이 값을 주기 전에 저장된 캐시를 위해 기본값을 둔다.
  * @property ownerHandle 원본 주인의 @아이디.
  * @property ownerDisplayName 원본 주인의 닉네임.
  * @property status 원본 상태(응답받았으면 ✨ 표시).
  */
 @Serializable
-data class SourceInfo(val prayerId: String, val ownerHandle: String, val ownerDisplayName: String, val status: PrayerStatus)
+data class SourceInfo(
+    val prayerId: String,
+    val ownerId: String = "",
+    val ownerHandle: String,
+    val ownerDisplayName: String,
+    val status: PrayerStatus,
+)
 
 /** 미디어 종류. 서버 JSON 값은 소문자. */
 @Serializable
@@ -181,6 +189,7 @@ data class UpdatePrayerRequest(
 data class AnswerPrayerRequest(val answerNote: String? = null)
 
 /** 기도제목 API. access 토큰은 AuthInterceptor 가 붙이고, 401 이면 TokenAuthenticator 가 재발급한다. */
+@Suppress("TooManyFunctions") // 서버의 /api/v1/prayers 엔드포인트를 1:1 로 옮긴 것이라 나누면 오히려 찾기 어렵다.
 interface PrayerApi {
     /**
      * 내 기도제목 목록.
@@ -268,6 +277,15 @@ interface PrayerApi {
      */
     @POST("api/v1/prayers/{id}/co-pray")
     suspend fun coPray(@Path("id") id: String, @Query("date") date: String): Prayer
+
+    /**
+     * 함께 기도하는 사람 목록("n명이 함께 기도하고 있어요" 를 눌렀을 때).
+     *
+     * @param id 원본(내 것 또는 볼 수 있는 친구 것).
+     * @return 살아 있는 사본 주인들(최근 순). 볼 수 없으면 404.
+     */
+    @GET("api/v1/prayers/{id}/co-prayers")
+    suspend fun coPrayers(@Path("id") id: String): List<UserSummary>
 
     /**
      * 함께 기도 취소. 원본에 연결된 내 사본을 지운다.

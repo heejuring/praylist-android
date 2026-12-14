@@ -4,6 +4,7 @@
 package com.praylist.android.ui.friends
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,7 +61,6 @@ import com.praylist.android.ui.components.MediaViewerDialog
 import com.praylist.android.ui.home.PREVIEW_TODAY
 import com.praylist.android.ui.home.samplePrayer
 import com.praylist.android.ui.prayer.toUi
-import com.praylist.android.ui.theme.PeachDeep
 import com.praylist.android.ui.theme.PraylistTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -70,10 +70,11 @@ import java.time.ZoneId
  * 진입점.
  *
  * @param onBack 뒤로.
+ * @param onProfileClick 주인을 눌렀을 때(친구 프로필로).
  * @param viewModel Hilt.
  */
 @Composable
-fun FriendPrayerRoute(onBack: () -> Unit, viewModel: FriendPrayerViewModel = hiltViewModel()) {
+fun FriendPrayerRoute(onBack: () -> Unit, onProfileClick: (UserSummary) -> Unit = {}, viewModel: FriendPrayerViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     uiState.message?.let { messageRes ->
@@ -89,6 +90,7 @@ fun FriendPrayerRoute(onBack: () -> Unit, viewModel: FriendPrayerViewModel = hil
         onBack = onBack,
         onCoPray = viewModel::coPray,
         onCancelCoPray = viewModel::cancelCoPray,
+        onProfileClick = onProfileClick,
         onRetry = viewModel::load,
         snackbar = snackbar,
         onReport = viewModel::report,
@@ -109,6 +111,7 @@ fun FriendPrayerRoute(onBack: () -> Unit, viewModel: FriendPrayerViewModel = hil
  * @param onCoPray 함께 기도하기.
  * @param onRetry 다시 읽기.
  * @param onCancelCoPray 함께 기도 취소(확인 뒤).
+ * @param onProfileClick 주인을 눌렀을 때(친구 프로필로).
  * @param snackbar 스낵바.
  * @param onReport 이 기도제목 신고(사유, 설명).
  * @param onBlock 주인 차단.
@@ -122,6 +125,7 @@ fun FriendPrayerScreen(
     onCoPray: () -> Unit,
     onRetry: () -> Unit,
     onCancelCoPray: () -> Unit = {},
+    onProfileClick: (UserSummary) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onReport: (ReportReason, String) -> Unit = { _, _ -> },
     onBlock: () -> Unit = {},
@@ -153,7 +157,16 @@ fun FriendPrayerScreen(
         val prayer = uiState.prayer
         when {
             prayer != null ->
-                FriendPrayerBody(prayer, uiState, today, onCoPray, onCancelCoPray, modifier = Modifier.weight(1f), comments = comments)
+                FriendPrayerBody(
+                    prayer,
+                    uiState,
+                    today,
+                    onCoPray,
+                    onCancelCoPray,
+                    onProfileClick,
+                    modifier = Modifier.weight(1f),
+                    comments = comments,
+                )
             uiState.notFound ->
                 EmptyState(
                     stringResource(R.string.friend_prayer_title),
@@ -198,23 +211,29 @@ private fun FriendPrayerBody(
     today: LocalDate,
     onCoPray: () -> Unit,
     onCancelCoPray: () -> Unit,
+    onProfileClick: (UserSummary) -> Unit,
     modifier: Modifier = Modifier,
     comments: @Composable () -> Unit = {},
 ) {
     val zone = ZoneId.systemDefault()
-    val owner = UserSummary("", uiState.ownerHandle, uiState.ownerDisplayName)
+    val owner = UserSummary(uiState.ownerId, uiState.ownerHandle, uiState.ownerDisplayName)
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Avatar(owner, size = 28)
-            Text(
-                stringResource(R.string.feed_owner, owner.displayName, owner.handle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f).clickable { onProfileClick(owner) },
+            ) {
+                Avatar(owner, size = 28)
+                Text(
+                    stringResource(R.string.feed_owner, owner.displayName, owner.handle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             CategoryTag(prayer.category)
         }
         Text(prayer.title, style = MaterialTheme.typography.headlineSmall)
@@ -235,13 +254,7 @@ private fun FriendPrayerBody(
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) { Text(content, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp)) }
         }
-        if (prayer.coPrayerCount > 0) {
-            Text(
-                "🙏 " + stringResource(R.string.co_prayer_count, prayer.coPrayerCount),
-                style = MaterialTheme.typography.bodySmall,
-                color = PeachDeep,
-            )
-        }
+        CoPrayerCount(prayer)
         Spacer(modifier = Modifier.height(8.dp))
         CoPrayButton(
             coPraying = uiState.coPraying,

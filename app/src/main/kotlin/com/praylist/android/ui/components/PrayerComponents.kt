@@ -36,8 +36,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.praylist.android.R
+import com.praylist.android.data.friend.UserSummary
 import com.praylist.android.data.prayer.PrayerCategory
 import com.praylist.android.ui.theme.ButterDeep
 import com.praylist.android.ui.theme.ButterSoft
@@ -130,6 +132,8 @@ fun CheckCircle(checked: Boolean, onToggle: (Boolean) -> Unit) {
  * @param onCheck 체크 토글.
  * @param onClick 카드 탭(상세로).
  * @param modifier 호출자 여백.
+ * @param owner "함께 기도하기" 사본이면 원본 주인. 분류 태그 옆에 "이름 · @아이디" 로 보여 준다. null 이면 없음.
+ * @param onOwnerClick 주인 이름을 눌렀을 때(친구 프로필로).
  */
 @Composable
 fun PrayerCard(
@@ -143,6 +147,8 @@ fun PrayerCard(
     onCheck: (Boolean) -> Unit = {},
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    owner: UserSummary? = null,
+    onOwnerClick: () -> Unit = {},
 ) {
     Surface(
         onClick = onClick,
@@ -159,6 +165,16 @@ fun PrayerCard(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (answered) AnsweredTag() else category?.let { CategoryTag(it) }
+                    owner?.let {
+                        Text(
+                            text = stringResource(R.string.feed_owner, it.displayName, it.handle),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PeachDeep,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false).clickable(onClick = onOwnerClick),
+                        )
+                    }
                     if (pinned) {
                         Text(
                             text = stringResource(R.string.tag_pinned),

@@ -144,6 +144,14 @@
     <string name="co_pray_cancel_confirm">그만두기</string>
     <string name="co_pray_cancel_done">함께 기도를 그만뒀어요</string>
     <string name="co_pray_cancel_failed">취소에 실패했어요</string>
+    <string name="co_prayers_title">함께 기도하는 사람들</string>
+    <string name="co_prayers_empty">아직 함께 기도하는 사람이 없어요</string>
+    <string name="co_prayers_failed">목록을 불러오지 못했어요</string>
+    <string name="close">닫기</string>
+    <string name="profile_empty_title">아직 공개한 기도제목이 없어요</string>
+    <string name="profile_empty_body">친구가 “친구 공개”로 올린 기도 중인 기도제목이 여기에 와요</string>
+    <string name="profile_not_friend">친구의 기도제목은 친구만 볼 수 있어요</string>
+    <string name="profile_prayers_title">공개 기도제목</string>
     <string name="friend_action_failed">처리에 실패했어요. 다시 시도해 주세요</string>
     <string name="unfriend_menu">친구 끊기</string>
     <string name="unfriend_confirm_title">친구를 끊을까요?</string>

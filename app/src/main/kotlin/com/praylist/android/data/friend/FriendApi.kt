@@ -138,4 +138,13 @@ interface FriendApi {
      */
     @GET("api/v1/feed")
     suspend fun feed(@Query("date") date: String): List<FeedItem>
+
+    /**
+     * 친구 한 명의 공개 기도제목(프로필 화면). 피드와 같은 모양.
+     *
+     * @param userId 친구.
+     * @return 그 친구의 기도 중인 '친구 공개' 기도제목, 최신순. 친구가 아니면 404.
+     */
+    @GET("api/v1/users/{userId}/prayers")
+    suspend fun prayersOf(@Path("userId") userId: String): List<FeedItem>
 }

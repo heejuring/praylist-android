@@ -176,6 +176,7 @@ private fun NotificationRow(item: NotificationItem, onClick: () -> Unit) {
 
 private fun iconFor(kind: NotificationKind): String = when (kind) {
     NotificationKind.PRAYED -> "🙏"
+    NotificationKind.CO_PRAY -> "🤝"
     NotificationKind.ANSWERED -> "✨"
     NotificationKind.COMMENT -> "💬"
     NotificationKind.FRIEND_REQUEST, NotificationKind.FRIEND_ACCEPTED -> "🤝"

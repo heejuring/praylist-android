@@ -50,11 +50,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.praylist.android.R
 import com.praylist.android.data.friend.FeedItem
+import com.praylist.android.data.friend.UserSummary
 import com.praylist.android.data.notification.NotificationItem
 import com.praylist.android.data.notification.NotificationKind
 import com.praylist.android.notification.AppNotifications
 import com.praylist.android.ui.answered.AnsweredRoute
 import com.praylist.android.ui.friends.FriendPrayerRoute
+import com.praylist.android.ui.friends.FriendProfileRoute
 import com.praylist.android.ui.friends.FriendsRoute
 import com.praylist.android.ui.home.HomeRoute
 import com.praylist.android.ui.login.LoginRoute
@@ -107,6 +109,16 @@ data class PrayerEditorDestination(val prayerId: String? = null)
  */
 @Serializable
 data class FriendPrayerDestination(val prayerId: String, val ownerId: String, val ownerHandle: String, val ownerDisplayName: String)
+
+/**
+ * 친구 프로필: 그 친구의 공개 기도제목만 모아 본다.
+ *
+ * @property userId 친구 사용자 ID.
+ * @property handle 친구 @아이디(제목에 바로 쓰려고 넘긴다).
+ * @property displayName 친구 닉네임.
+ */
+@Serializable
+data class FriendProfileDestination(val userId: String, val handle: String, val displayName: String)
 
 /** 알림 화면(홈의 🔔). */
 @Serializable
@@ -184,45 +196,67 @@ private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<B
                 }
             }
         },
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = HomeDestination,
-            modifier = Modifier.padding(innerPadding),
-        ) {
-            composable<HomeDestination> {
-                HomeRoute(
-                    onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) },
-                    onFriendPrayerClick = { item -> openFriendPrayer(navController, item) },
-                    onNotificationsClick = { navController.navigate(NotificationsDestination) },
-                )
-            }
-            composable<NotificationsDestination> {
-                NotificationsRoute(
-                    onBack = { navController.popBackStack() },
-                    onItemClick = { item -> openNotificationTarget(navController, item) },
-                )
-            }
-            composable<BlockedUsersDestination> { BlockedUsersRoute(onBack = { navController.popBackStack() }) }
-            composable<FriendsDestination> {
-                FriendsRoute(onPrayerClick = { item -> openFriendPrayer(navController, item) })
-            }
-            composable<FriendPrayerDestination> { FriendPrayerRoute(onBack = { navController.popBackStack() }) }
-            composable<AnsweredDestination> {
-                AnsweredRoute(onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) })
-            }
-            composable<MyDestination> {
-                MyRoute(onLogout = onLogout, onBlockedUsers = { navController.navigate(BlockedUsersDestination) })
-            }
-            composable<PrayerDetailDestination> {
-                PrayerDetailRoute(
-                    onBack = { navController.popBackStack() },
-                    onEdit = { id -> navController.navigate(PrayerEditorDestination(id)) },
-                )
-            }
-            composable<PrayerEditorDestination> {
-                PrayerEditorRoute(onClose = { navController.popBackStack() })
-            }
+    ) { innerPadding -> MainNavGraph(navController, onLogout, Modifier.padding(innerPadding)) }
+}
+
+/**
+ * 메인 화면들의 경로 표. [MainScaffold] 가 길어져 떼어 냈다.
+ *
+ * @param navController 내비게이션.
+ * @param onLogout 마이 › 로그아웃.
+ * @param modifier Scaffold 안쪽 여백.
+ */
+@Composable
+private fun MainNavGraph(navController: NavHostController, onLogout: () -> Unit, modifier: Modifier = Modifier) {
+    NavHost(navController = navController, startDestination = HomeDestination, modifier = modifier) {
+        composable<HomeDestination> {
+            HomeRoute(
+                onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) },
+                onFriendPrayerClick = { item -> openFriendPrayer(navController, item) },
+                onOwnerClick = { user -> openFriendProfile(navController, user) },
+                onNotificationsClick = { navController.navigate(NotificationsDestination) },
+            )
+        }
+        composable<NotificationsDestination> {
+            NotificationsRoute(
+                onBack = { navController.popBackStack() },
+                onItemClick = { item -> openNotificationTarget(navController, item) },
+            )
+        }
+        composable<BlockedUsersDestination> { BlockedUsersRoute(onBack = { navController.popBackStack() }) }
+        composable<FriendsDestination> {
+            FriendsRoute(
+                onPrayerClick = { item -> openFriendPrayer(navController, item) },
+                onProfileClick = { user -> openFriendProfile(navController, user) },
+            )
+        }
+        composable<FriendPrayerDestination> {
+            FriendPrayerRoute(
+                onBack = { navController.popBackStack() },
+                onProfileClick = { user -> openFriendProfile(navController, user) },
+            )
+        }
+        composable<FriendProfileDestination> {
+            FriendProfileRoute(
+                onBack = { navController.popBackStack() },
+                onPrayerClick = { item -> openFriendPrayer(navController, item) },
+            )
+        }
+        composable<AnsweredDestination> {
+            AnsweredRoute(onPrayerClick = { id -> navController.navigate(PrayerDetailDestination(id)) })
+        }
+        composable<MyDestination> {
+            MyRoute(onLogout = onLogout, onBlockedUsers = { navController.navigate(BlockedUsersDestination) })
+        }
+        composable<PrayerDetailDestination> {
+            PrayerDetailRoute(
+                onBack = { navController.popBackStack() },
+                onEdit = { id -> navController.navigate(PrayerEditorDestination(id)) },
+                onProfileClick = { user -> openFriendProfile(navController, user) },
+            )
+        }
+        composable<PrayerEditorDestination> {
+            PrayerEditorRoute(onClose = { navController.popBackStack() })
         }
     }
 }
@@ -235,6 +269,17 @@ private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<B
  */
 private fun openFriendPrayer(navController: NavHostController, item: FeedItem) {
     navController.navigate(FriendPrayerDestination(item.prayer.id, item.owner.id, item.owner.handle, item.owner.displayName))
+}
+
+/**
+ * 친구 프로필로 간다. id 가 비어 있으면(서버가 ownerId 를 주기 전 캐시) 가지 않는다.
+ *
+ * @param navController 내비게이션.
+ * @param user 친구.
+ */
+private fun openFriendProfile(navController: NavHostController, user: UserSummary) {
+    if (user.id.isBlank()) return
+    navController.navigate(FriendProfileDestination(user.id, user.handle, user.displayName))
 }
 
 /**
