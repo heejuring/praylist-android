@@ -109,8 +109,27 @@ constructor(private val api: FriendApi, private val prayerRepository: PrayerRepo
     suspend fun coPray(sourcePrayerId: String) {
         prayerRepository.coPray(sourcePrayerId)
         _feed.update { list ->
-            list?.map { if (it.prayer.id == sourcePrayerId) it.copy(coPraying = true) else it }
+            list?.map { if (it.prayer.id == sourcePrayerId) it.withCoPraying(true) else it }
         }
+    }
+
+    /**
+     * 함께 기도 취소. 내 사본이 홈 목록에서 빠지고, 피드 항목은 다시 [함께 기도하기] 버튼으로 돌아간다.
+     *
+     * @param sourcePrayerId 원본.
+     */
+    suspend fun cancelCoPray(sourcePrayerId: String) {
+        prayerRepository.cancelCoPray(sourcePrayerId)
+        _feed.update { list ->
+            list?.map { if (it.prayer.id == sourcePrayerId) it.withCoPraying(false) else it }
+        }
+    }
+
+    /** 피드 항목의 "함께 기도 중" 과 함께 기도 수를 같이 맞춘다(서버를 다시 읽기 전까지의 화면용). */
+    private fun FeedItem.withCoPraying(value: Boolean): FeedItem {
+        if (value == coPraying) return this
+        val count = (prayer.coPrayerCount + if (value) 1 else -1).coerceAtLeast(0)
+        return copy(coPraying = value, prayer = prayer.copy(coPrayerCount = count))
     }
 
     /** 로그아웃·계정 변경 시 다른 사람 데이터가 남지 않게 비운다. */

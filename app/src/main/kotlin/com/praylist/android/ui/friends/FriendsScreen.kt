@@ -94,6 +94,7 @@ fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, viewModel: FriendsViewModel 
             onDecline = viewModel::decline,
             onUnfriend = viewModel::unfriend,
             onCoPray = viewModel::coPray,
+            onCancelCoPray = viewModel::cancelCoPray,
             onTabChange = viewModel::selectTab,
             onPrayerClick = onPrayerClick,
             onRetry = viewModel::refresh,
@@ -112,6 +113,7 @@ fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, viewModel: FriendsViewModel 
  * @property onDecline 신청 거절·취소(신청 ID).
  * @property onUnfriend 친구 끊기(사용자 ID).
  * @property onCoPray 함께 기도하기(기도제목 ID).
+ * @property onCancelCoPray 함께 기도 취소(기도제목 ID).
  * @property onTabChange 하위 탭 변경.
  * @property onPrayerClick 피드 카드 탭.
  * @property onRetry 로딩 재시도.
@@ -124,6 +126,7 @@ data class FriendsActions(
     val onDecline: (String) -> Unit = {},
     val onUnfriend: (String) -> Unit = {},
     val onCoPray: (String) -> Unit = {},
+    val onCancelCoPray: (String) -> Unit = {},
     val onTabChange: (FriendsTab) -> Unit = {},
     val onPrayerClick: (FeedItem) -> Unit = {},
     val onRetry: () -> Unit = {},
@@ -182,7 +185,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(uiState: Fr
             item { EmptyState(stringResource(R.string.feed_empty_title), stringResource(R.string.feed_empty_body)) }
         else ->
             items(feed.orEmpty(), key = { it.prayer.id }) { item ->
-                FeedCard(item = item, onClick = { actions.onPrayerClick(item) }, onCoPray = { actions.onCoPray(item.prayer.id) })
+                FeedCard(
+                    item = item,
+                    onClick = { actions.onPrayerClick(item) },
+                    onCoPray = { actions.onCoPray(item.prayer.id) },
+                    onCancelCoPray = { actions.onCancelCoPray(item.prayer.id) },
+                )
             }
     }
 }

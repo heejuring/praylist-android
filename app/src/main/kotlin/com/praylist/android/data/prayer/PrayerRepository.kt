@@ -36,6 +36,7 @@ import kotlinx.serialization.json.Json
  * @param tokenStore 로그인한 사용자 확인(다른 계정으로 바꿔 로그인하면 캐시를 버린다).
  * @param clock 오늘 날짜 계산. 테스트에서 고정할 수 있다.
  */
+@Suppress("TooManyFunctions") // 기도제목의 모든 쓰기(작성·수정·삭제·응답·체크·함께 기도·미디어)가 한 캐시를 거쳐야 한다.
 @Singleton
 class PrayerRepository
 @Inject
@@ -136,6 +137,18 @@ constructor(
      * @return 만들어진 내 사본.
      */
     suspend fun coPray(sourcePrayerId: String): Prayer = api.coPray(sourcePrayerId, today.toString()).also { upsert(it) }
+
+    /**
+     * 함께 기도 취소. 서버가 내 사본을 지우면 캐시에서도 그 원본에 연결된 사본을 뺀다.
+     *
+     * @param sourcePrayerId 원본.
+     */
+    suspend fun cancelCoPray(sourcePrayerId: String) {
+        api.cancelCoPray(sourcePrayerId)
+        val copies = _praying.value.orEmpty().filter { it.sourcePrayerId == sourcePrayerId }
+        _praying.update { list -> list?.filterNot { it.sourcePrayerId == sourcePrayerId } }
+        copies.forEach { dao.delete(it.id) }
+    }
 
     /**
      * 기도제목을 지운다. 캐시에서도 바로 사라진다.

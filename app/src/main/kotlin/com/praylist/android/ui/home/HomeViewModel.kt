@@ -163,6 +163,18 @@ constructor(private val repository: PrayerRepository, private val friendReposito
         }
     }
 
+    /**
+     * 함께 기도 취소. 내 사본이 목록에서 빠지고 친구 카드가 [함께 기도하기] 로 돌아간다.
+     *
+     * @param prayerId 친구의 원본 기도제목.
+     */
+    fun cancelCoPray(prayerId: String) {
+        viewModelScope.launch {
+            val ok = runServerCall("함께 기도 취소") { friendRepository.cancelCoPray(prayerId) }
+            flags.update { it.copy(message = if (ok) R.string.co_pray_cancel_done else R.string.co_pray_cancel_failed) }
+        }
+    }
+
     /** 체크 실패 안내를 보여 준 뒤 부른다. */
     fun consumeCheckFailed() {
         flags.update { it.copy(checkFailed = false) }

@@ -108,6 +108,18 @@ constructor(
         }
     }
 
+    /** 함께 기도 취소. 내 사본이 지워지고 버튼이 [함께 기도하기] 로 돌아간다. */
+    fun cancelCoPray() {
+        viewModelScope.launch {
+            val ok = runServerCall("함께 기도 취소") { friendRepository.cancelCoPray(route.prayerId) }
+            local.value =
+                local.value.copy(
+                    coPraying = if (ok) false else local.value.coPraying,
+                    message = if (ok) R.string.co_pray_cancel_done else R.string.co_pray_cancel_failed,
+                )
+        }
+    }
+
     /**
      * 이 기도제목을 신고한다.
      *

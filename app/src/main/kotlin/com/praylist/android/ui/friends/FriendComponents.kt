@@ -12,13 +12,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -100,9 +106,10 @@ private const val AVATAR_LARGE_DP = 32
  * @param item 피드 항목.
  * @param onClick 카드 탭(친구 기도제목 상세로).
  * @param onCoPray 함께 기도하기 누름.
+ * @param onCancelCoPray "함께 기도 중 ✓" 을 눌러 취소를 확인했을 때.
  */
 @Composable
-fun FeedCard(item: FeedItem, onClick: () -> Unit, onCoPray: () -> Unit) {
+fun FeedCard(item: FeedItem, onClick: () -> Unit, onCoPray: () -> Unit, onCancelCoPray: () -> Unit = {}) {
     val prayer = item.prayer
     Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = cardBorder()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -137,28 +144,48 @@ fun FeedCard(item: FeedItem, onClick: () -> Unit, onCoPray: () -> Unit) {
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                CoPrayButton(coPraying = item.coPraying, onCoPray = onCoPray)
+                CoPrayButton(coPraying = item.coPraying, onCoPray = onCoPray, onCancel = onCancelCoPray)
             }
         }
     }
 }
 
 /**
- * "함께 기도하기" 버튼. 이미 함께 기도 중이면 눌리지 않는 표시로 바뀐다.
+ * "함께 기도하기" 버튼. 이미 함께 기도 중이면 "함께 기도 중 ✓" 으로 바뀌고, 그걸 누르면 취소 확인 창이 뜬다.
  *
  * @param coPraying 이미 내 리스트에 있는지.
- * @param onCoPray 누름.
+ * @param onCoPray 함께 기도하기 누름.
+ * @param onCancel 취소를 확인했을 때.
+ * @param modifier 호출자 여백·크기.
  */
 @Composable
-fun CoPrayButton(coPraying: Boolean, onCoPray: () -> Unit) {
+fun CoPrayButton(coPraying: Boolean, onCoPray: () -> Unit, onCancel: () -> Unit = {}, modifier: Modifier = Modifier) {
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(stringResource(R.string.co_pray_cancel_title)) },
+            text = { Text(stringResource(R.string.co_pray_cancel_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = false
+                    onCancel()
+                }) { Text(stringResource(R.string.co_pray_cancel_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     if (coPraying) {
-        Text(stringResource(R.string.co_praying_label), style = MaterialTheme.typography.labelLarge, color = GreenDeep)
+        TextButton(onClick = { confirm = true }, modifier = modifier) {
+            Text(stringResource(R.string.co_praying_label), style = MaterialTheme.typography.labelLarge, color = GreenDeep)
+        }
     } else {
         Button(
             onClick = onCoPray,
             shape = MaterialTheme.shapes.medium,
             colors = ButtonDefaults.buttonColors(containerColor = Peach, contentColor = MaterialTheme.colorScheme.surface),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+            modifier = modifier,
         ) { Text("🙏 " + stringResource(R.string.co_pray_button), style = MaterialTheme.typography.labelLarge) }
     }
 }

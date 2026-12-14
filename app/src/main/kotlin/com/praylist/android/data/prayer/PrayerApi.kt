@@ -268,4 +268,12 @@ interface PrayerApi {
      */
     @POST("api/v1/prayers/{id}/co-pray")
     suspend fun coPray(@Path("id") id: String, @Query("date") date: String): Prayer
+
+    /**
+     * 함께 기도 취소. 원본에 연결된 내 사본을 지운다.
+     *
+     * @param id 원본(친구 것).
+     */
+    @DELETE("api/v1/prayers/{id}/co-pray")
+    suspend fun cancelCoPray(@Path("id") id: String)
 }

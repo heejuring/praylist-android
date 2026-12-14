@@ -163,6 +163,25 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `함께 기도 취소가 성공하면 사본이 내 목록에서 빠지고 친구 카드가 되돌아온다`() = runTest(dispatcher) {
+        stubLists(prayer("a"), prayer("copy-of-f1").copy(sourcePrayerId = "f1"))
+        stubFeed(feedItem("f1").copy(coPraying = true))
+        coEvery { api.cancelCoPray("f1") } returns Unit
+        val viewModel = HomeViewModel(repository, friendRepository)
+        val collector = collect(viewModel)
+        advanceUntilIdle()
+
+        viewModel.cancelCoPray("f1")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf("a"), state.prayers!!.map { it.id })
+        assertFalse(state.friendPrayers!!.single().coPraying)
+        assertEquals(com.praylist.android.R.string.co_pray_cancel_done, state.message)
+        collector.cancel()
+    }
+
+    @Test
     fun `서버에 닿지 못하면 loadFailed 가 켜진다`() = runTest(dispatcher) {
         coEvery { api.list(any(), any()) } throws IOException("offline")
         val viewModel = HomeViewModel(repository, friendRepository)

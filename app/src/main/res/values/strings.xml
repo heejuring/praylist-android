@@ -139,6 +139,11 @@
     <string name="co_prayer_count">%1$d명이 함께 기도하고 있어요</string>
     <string name="co_pray_done">내 기도 리스트에 담았어요 🙏</string>
     <string name="co_pray_failed">함께 기도하기에 실패했어요</string>
+    <string name="co_pray_cancel_title">함께 기도를 그만둘까요?</string>
+    <string name="co_pray_cancel_body">내 리스트에서 이 기도제목이 빠져요. 그동안의 체크 기록은 통계에만 남아요.</string>
+    <string name="co_pray_cancel_confirm">그만두기</string>
+    <string name="co_pray_cancel_done">함께 기도를 그만뒀어요</string>
+    <string name="co_pray_cancel_failed">취소에 실패했어요</string>
     <string name="friend_action_failed">처리에 실패했어요. 다시 시도해 주세요</string>
     <string name="unfriend_menu">친구 끊기</string>
     <string name="unfriend_confirm_title">친구를 끊을까요?</string>

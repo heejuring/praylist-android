@@ -159,6 +159,14 @@ constructor(private val repository: FriendRepository) : ViewModel() {
         }
     }
 
+    /** @param prayerId 피드의 기도제목에 대한 함께 기도 취소(내 사본 삭제). */
+    fun cancelCoPray(prayerId: String) {
+        viewModelScope.launch {
+            val ok = runServerCall("함께 기도 취소") { repository.cancelCoPray(prayerId) }
+            message.value = if (ok) R.string.co_pray_cancel_done else R.string.co_pray_cancel_failed
+        }
+    }
+
     /** 스낵바를 보여 준 뒤 부른다. */
     fun consumeMessage() {
         message.value = null

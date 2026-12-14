@@ -19,8 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -62,8 +60,6 @@ import com.praylist.android.ui.components.MediaViewerDialog
 import com.praylist.android.ui.home.PREVIEW_TODAY
 import com.praylist.android.ui.home.samplePrayer
 import com.praylist.android.ui.prayer.toUi
-import com.praylist.android.ui.theme.GreenDeep
-import com.praylist.android.ui.theme.Peach
 import com.praylist.android.ui.theme.PeachDeep
 import com.praylist.android.ui.theme.PraylistTheme
 import java.time.Instant
@@ -92,6 +88,7 @@ fun FriendPrayerRoute(onBack: () -> Unit, viewModel: FriendPrayerViewModel = hil
         today = LocalDate.now(),
         onBack = onBack,
         onCoPray = viewModel::coPray,
+        onCancelCoPray = viewModel::cancelCoPray,
         onRetry = viewModel::load,
         snackbar = snackbar,
         onReport = viewModel::report,
@@ -111,6 +108,7 @@ fun FriendPrayerRoute(onBack: () -> Unit, viewModel: FriendPrayerViewModel = hil
  * @param onBack 뒤로.
  * @param onCoPray 함께 기도하기.
  * @param onRetry 다시 읽기.
+ * @param onCancelCoPray 함께 기도 취소(확인 뒤).
  * @param snackbar 스낵바.
  * @param onReport 이 기도제목 신고(사유, 설명).
  * @param onBlock 주인 차단.
@@ -123,6 +121,7 @@ fun FriendPrayerScreen(
     onBack: () -> Unit,
     onCoPray: () -> Unit,
     onRetry: () -> Unit,
+    onCancelCoPray: () -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onReport: (ReportReason, String) -> Unit = { _, _ -> },
     onBlock: () -> Unit = {},
@@ -153,7 +152,8 @@ fun FriendPrayerScreen(
         }
         val prayer = uiState.prayer
         when {
-            prayer != null -> FriendPrayerBody(prayer, uiState, today, onCoPray, modifier = Modifier.weight(1f), comments = comments)
+            prayer != null ->
+                FriendPrayerBody(prayer, uiState, today, onCoPray, onCancelCoPray, modifier = Modifier.weight(1f), comments = comments)
             uiState.notFound ->
                 EmptyState(
                     stringResource(R.string.friend_prayer_title),
@@ -197,6 +197,7 @@ private fun FriendPrayerBody(
     uiState: FriendPrayerUiState,
     today: LocalDate,
     onCoPray: () -> Unit,
+    onCancelCoPray: () -> Unit,
     modifier: Modifier = Modifier,
     comments: @Composable () -> Unit = {},
 ) {
@@ -242,21 +243,12 @@ private fun FriendPrayerBody(
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
-        if (uiState.coPraying) {
-            Text(
-                stringResource(R.string.co_praying_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = GreenDeep,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            Button(
-                onClick = onCoPray,
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(containerColor = Peach, contentColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text("🙏 " + stringResource(R.string.co_pray_button), style = MaterialTheme.typography.labelLarge) }
-        }
+        CoPrayButton(
+            coPraying = uiState.coPraying,
+            onCoPray = onCoPray,
+            onCancel = onCancelCoPray,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        )
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         comments()
         Spacer(modifier = Modifier.height(24.dp))

@@ -114,6 +114,7 @@ fun HomeRoute(
             onPrayerClick = onPrayerClick,
             onFriendPrayerClick = onFriendPrayerClick,
             onCoPray = viewModel::coPray,
+            onCancelCoPray = viewModel::cancelCoPray,
             onRetry = viewModel::refresh,
             onNotificationsClick = onNotificationsClick,
         ),
@@ -130,6 +131,7 @@ fun HomeRoute(
  * @property onPrayerClick 내 카드 탭.
  * @property onFriendPrayerClick 친구 카드 탭.
  * @property onCoPray 친구 카드의 [함께 기도하기](원본 기도제목 id).
+ * @property onCancelCoPray 친구 카드의 "함께 기도 중 ✓" 을 눌러 취소를 확인했을 때(원본 기도제목 id).
  * @property onRetry 다시 시도.
  * @property onNotificationsClick 🔔 탭.
  */
@@ -139,6 +141,7 @@ data class HomeActions(
     val onPrayerClick: (String) -> Unit = {},
     val onFriendPrayerClick: (FeedItem) -> Unit = {},
     val onCoPray: (String) -> Unit = {},
+    val onCancelCoPray: (String) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onNotificationsClick: () -> Unit = {},
 )
@@ -235,7 +238,12 @@ private fun LazyListScope.friendItems(uiState: HomeUiState, actions: HomeActions
 /** 친구 기도제목 카드들. 키는 내 카드와 겹치지 않게 접두사를 붙인다(함께 기도 사본은 id 가 다르지만 안전하게). */
 private fun LazyListScope.friendCards(feed: List<FeedItem>, actions: HomeActions) {
     items(feed, key = { "friend-" + it.prayer.id }) { item ->
-        FeedCard(item = item, onClick = { actions.onFriendPrayerClick(item) }, onCoPray = { actions.onCoPray(item.prayer.id) })
+        FeedCard(
+            item = item,
+            onClick = { actions.onFriendPrayerClick(item) },
+            onCoPray = { actions.onCoPray(item.prayer.id) },
+            onCancelCoPray = { actions.onCancelCoPray(item.prayer.id) },
+        )
     }
 }
 
