@@ -165,6 +165,8 @@ private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<B
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val onTab = tabs.any { tab -> backStack?.destination?.hasRoute(tab.destination::class) == true }
+    // 마이 탭은 기도제목을 쓰는 곳이 아니라 ➕ 를 숨긴다(메뉴 마지막 줄을 가리기도 했다).
+    val onMyTab = backStack?.destination?.hasRoute(MyDestination::class) == true
     // Android 13+ 는 알림 권한을 사용자가 허락해야 리마인더·소식 알림이 뜬다. 리마인더는 기본으로 켜져 있어서
     // 설정 화면에서 토글을 건드리지 않으면 권한을 물어볼 기회가 없었다(에뮬레이터 테스트에서 발견). 메인 화면이 처음
     // 뜰 때 한 번 묻는다. 거절하면 시스템이 알아서 더 묻지 않으며, 마이 › 알림 설정에서 다시 켤 때 또 묻는다.
@@ -186,7 +188,7 @@ private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<B
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = { if (onTab) BottomTabs(navController) },
         floatingActionButton = {
-            if (onTab) {
+            if (onTab && !onMyTab) {
                 FloatingActionButton(
                     onClick = { navController.navigate(PrayerEditorDestination()) },
                     containerColor = MaterialTheme.colorScheme.primary,

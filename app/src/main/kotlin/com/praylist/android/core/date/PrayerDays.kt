@@ -53,17 +53,17 @@ object PrayerDays {
     /**
      * 응답까지 걸린 일수. 응답 보관함(S8)의 "28일 만에 응답" 표기에 쓴다.
      *
-     * 시작과 응답이 같은 날이면 0이 아니라 1을 돌려준다. "0일 만에 응답"은 어색하고,
-     * 사용자는 "당일 응답"을 하루로 인식하기 때문이다(기획 결정, 기획서 S8 문구 참조).
+     * 시작과 응답이 같은 날이면 0 이다. 화면은 0 을 "N일 만에"가 아니라 "당일 응답"으로 따로 보여 준다
+     * (예전엔 1 로 올려 "1일 만에 응답"으로 적었는데, 당일 응답한 사용자에게 하루 걸린 것처럼 보여 바꿨다).
      *
      * @param startedAt 기도 시작 시각.
      * @param answeredAt 응답 처리 시각.
      * @param zone 날짜 경계 시간대.
-     * @return 1 이상의 일수.
+     * @return 0 이상의 일수. 응답 시각이 시작보다 앞선 비정상 데이터는 0 으로 자른다.
      */
     fun daysUntilAnswered(startedAt: Instant, answeredAt: Instant, zone: ZoneId): Long {
         val start = startedAt.atZone(zone).toLocalDate()
         val end = answeredAt.atZone(zone).toLocalDate()
-        return ChronoUnit.DAYS.between(start, end).coerceAtLeast(1)
+        return ChronoUnit.DAYS.between(start, end).coerceAtLeast(0)
     }
 }

@@ -57,7 +57,7 @@ class HomeViewModelTest {
         Dispatchers.setMain(dispatcher)
         coEvery { tokenStore.userId() } returns "user-1"
         repository = PrayerRepository(api, mockk<MediaApi>(), FakePrayerDao(), Json { ignoreUnknownKeys = true }, tokenStore, clock)
-        friendRepository = FriendRepository(friendApi, repository)
+        friendRepository = FriendRepository(friendApi, api, repository)
         stubFeed()
     }
 

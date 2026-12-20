@@ -1,5 +1,5 @@
 /*
- * 파일 목적: 친구 프로필 화면의 상태 — 친구 한 명의 공개 기도제목 목록과 그 위에서의 함께 기도하기·취소.
+ * 파일 목적: 친구 프로필 화면의 상태 — 친구 한 명의 공개 기도제목 목록과 그 위에서의 함께 기도하기·취소·"오늘 기도했어요".
  *
  * 목록은 서버에서 바로 읽는다(FriendRepository 피드는 친구 전체가 섞여 있고 개수 제한이 있다). 함께 기도하기·취소는
  * FriendRepository 를 거쳐 홈 목록·피드도 같이 맞춘 뒤, 이 화면의 목록은 다시 읽는다.
@@ -16,6 +16,8 @@ import com.praylist.android.data.friend.FeedItem
 import com.praylist.android.data.friend.FriendApi
 import com.praylist.android.data.friend.FriendRepository
 import com.praylist.android.data.friend.UserSummary
+import com.praylist.android.data.friend.withChecked
+import com.praylist.android.data.prayer.PrayerRepository
 import com.praylist.android.ui.FriendProfileDestination
 import com.praylist.android.ui.common.runServerCall
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -50,7 +52,8 @@ data class FriendProfileUiState(
  *
  * @param savedStateHandle 경로 인자.
  * @param api 친구 API(그 친구의 기도제목).
- * @param friendRepository 함께 기도하기·취소.
+ * @param friendRepository 함께 기도하기·취소·체크.
+ * @param prayerRepository 오늘 날짜(체크 집계 기준).
  */
 @HiltViewModel
 class FriendProfileViewModel
@@ -59,6 +62,7 @@ constructor(
     savedStateHandle: SavedStateHandle,
     private val api: FriendApi,
     private val friendRepository: FriendRepository,
+    private val prayerRepository: PrayerRepository,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<FriendProfileDestination>()
     private val state =
@@ -75,7 +79,8 @@ constructor(
     fun load() {
         viewModelScope.launch {
             try {
-                state.update { it.copy(prayers = api.prayersOf(route.userId), notFriend = false, loadFailed = false) }
+                val prayers = api.prayersOf(route.userId, prayerRepository.today.toString())
+                state.update { it.copy(prayers = prayers, notFriend = false, loadFailed = false) }
             } catch (e: HttpException) {
                 state.update { it.copy(notFriend = e.code() == HTTP_NOT_FOUND, loadFailed = e.code() != HTTP_NOT_FOUND) }
             } catch (_: IOException) {
@@ -90,6 +95,22 @@ constructor(
             val ok = runServerCall("함께 기도하기") { friendRepository.coPray(prayerId) }
             state.update { it.copy(message = if (ok) R.string.co_pray_done else R.string.co_pray_failed) }
             if (ok) load()
+        }
+    }
+
+    /**
+     * 카드의 "오늘 기도했어요"(함께 기도하기 없이 체크만). 성공하면 이 화면의 목록에서 그 카드만 바꾼다.
+     *
+     * @param prayerId 친구의 기도제목.
+     * @param checked 새 값.
+     */
+    fun setChecked(prayerId: String, checked: Boolean) {
+        viewModelScope.launch {
+            if (runServerCall("친구 기도 체크") { friendRepository.setFriendChecked(prayerId, checked) }) {
+                state.update { s -> s.copy(prayers = s.prayers?.map { if (it.prayer.id == prayerId) it.withChecked(checked) else it }) }
+            } else {
+                state.update { it.copy(message = R.string.check_failed) }
+            }
         }
     }
 

@@ -159,6 +159,18 @@ constructor(private val repository: FriendRepository) : ViewModel() {
         }
     }
 
+    /**
+     * 피드 카드의 "오늘 기도했어요"(함께 기도하기 없이 체크만).
+     *
+     * @param prayerId 친구의 기도제목.
+     * @param checked 새 값.
+     */
+    fun setChecked(prayerId: String, checked: Boolean) {
+        viewModelScope.launch {
+            if (!runServerCall("친구 기도 체크") { repository.setFriendChecked(prayerId, checked) }) message.value = R.string.check_failed
+        }
+    }
+
     /** @param prayerId 피드의 기도제목에 대한 함께 기도 취소(내 사본 삭제). */
     fun cancelCoPray(prayerId: String) {
         viewModelScope.launch {

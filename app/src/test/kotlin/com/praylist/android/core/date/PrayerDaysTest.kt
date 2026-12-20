@@ -44,9 +44,17 @@ class PrayerDaysTest {
     }
 
     @Test
-    fun `당일 응답은 1일 만에 응답으로 표기한다`() {
+    fun `당일 응답은 0이다(화면이 "당일 응답"으로 보여 준다)`() {
         val started = Instant.parse("2026-09-22T01:00:00Z")
         val answered = Instant.parse("2026-09-22T09:00:00Z")
+        assertEquals(0, PrayerDays.daysUntilAnswered(started, answered, seoul))
+    }
+
+    @Test
+    fun `UTC로는 같은 날이지만 KST로는 다음 날 응답이면 1이다`() {
+        // UTC 09-22 10:00 시작 → UTC 09-22 16:00 응답 = KST 09-23 01:00. 한국 사용자에겐 다음 날 응답이다.
+        val started = Instant.parse("2026-09-22T10:00:00Z")
+        val answered = Instant.parse("2026-09-22T16:00:00Z")
         assertEquals(1, PrayerDays.daysUntilAnswered(started, answered, seoul))
     }
 

@@ -1,7 +1,8 @@
 /*
  * 파일 목적: 친구 프로필 화면 — 아바타·이름·@아이디 아래에 그 친구의 공개 기도제목만 모아 보여 준다.
  *
- * 카드는 피드와 같은 [FeedCard] 라서 탭하면 친구 기도제목 상세로 가고, 함께 기도하기·취소도 여기서 바로 된다.
+ * 카드는 피드와 같은 [FeedCard] 라서 탭하면 친구 기도제목 상세로 가고, 함께 기도하기·취소·"오늘 기도했어요"도 여기서 바로 된다.
+ * 누구의 기도제목인지는 머리글이 이미 말해 주므로 카드마다 붙는 주인 줄은 숨긴다.
  */
 package com.praylist.android.ui.friends
 
@@ -68,6 +69,7 @@ fun FriendProfileRoute(onBack: () -> Unit, onPrayerClick: (FeedItem) -> Unit, vi
         onPrayerClick = onPrayerClick,
         onCoPray = viewModel::coPray,
         onCancelCoPray = viewModel::cancelCoPray,
+        onCheck = viewModel::setChecked,
         onRetry = viewModel::load,
         snackbar = snackbar,
     )
@@ -82,6 +84,7 @@ fun FriendProfileRoute(onBack: () -> Unit, onPrayerClick: (FeedItem) -> Unit, vi
  * @param onCoPray 함께 기도하기(원본 id).
  * @param onCancelCoPray 함께 기도 취소(원본 id).
  * @param onRetry 다시 읽기.
+ * @param onCheck "오늘 기도했어요" 토글(기도제목 id, 새 값).
  * @param snackbar 스낵바.
  */
 @Composable
@@ -92,6 +95,7 @@ fun FriendProfileScreen(
     onCoPray: (String) -> Unit,
     onCancelCoPray: (String) -> Unit,
     onRetry: () -> Unit,
+    onCheck: (String, Boolean) -> Unit = { _, _ -> },
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
@@ -118,6 +122,8 @@ fun FriendProfileScreen(
                             onClick = { onPrayerClick(item) },
                             onCoPray = { onCoPray(item.prayer.id) },
                             onCancelCoPray = { onCancelCoPray(item.prayer.id) },
+                            onCheck = { onCheck(item.prayer.id, it) },
+                            showOwner = false,
                         )
                     }
             }

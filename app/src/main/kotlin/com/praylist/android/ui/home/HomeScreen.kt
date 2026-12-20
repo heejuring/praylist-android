@@ -114,6 +114,7 @@ fun HomeRoute(
         HomeActions(
             onFilterChange = viewModel::setFilter,
             onCheck = viewModel::setChecked,
+            onFriendCheck = viewModel::setFriendChecked,
             onPrayerClick = onPrayerClick,
             onFriendPrayerClick = onFriendPrayerClick,
             onOwnerClick = onOwnerClick,
@@ -132,6 +133,7 @@ fun HomeRoute(
  *
  * @property onFilterChange 필터 변경.
  * @property onCheck 체크 토글(기도제목 id, 새 값).
+ * @property onFriendCheck 친구 카드의 "오늘 기도했어요" 토글(친구 기도제목 id, 새 값). 함께 기도하기 없이 체크만 남긴다.
  * @property onPrayerClick 내 카드 탭.
  * @property onFriendPrayerClick 친구 카드 탭.
  * @property onOwnerClick 친구 이름(피드 카드의 주인, 내 사본의 원본 주인)을 눌렀을 때(친구 프로필로).
@@ -143,6 +145,7 @@ fun HomeRoute(
 data class HomeActions(
     val onFilterChange: (HomeFilter) -> Unit = {},
     val onCheck: (String, Boolean) -> Unit = { _, _ -> },
+    val onFriendCheck: (String, Boolean) -> Unit = { _, _ -> },
     val onPrayerClick: (String) -> Unit = {},
     val onFriendPrayerClick: (FeedItem) -> Unit = {},
     val onOwnerClick: (UserSummary) -> Unit = {},
@@ -252,6 +255,7 @@ private fun LazyListScope.friendCards(feed: List<FeedItem>, actions: HomeActions
             onCoPray = { actions.onCoPray(item.prayer.id) },
             onCancelCoPray = { actions.onCancelCoPray(item.prayer.id) },
             onOwnerClick = { actions.onOwnerClick(item.owner) },
+            onCheck = { actions.onFriendCheck(item.prayer.id, it) },
         )
     }
 }

@@ -1,5 +1,6 @@
 /*
- * 파일 목적: 친구 탭·친구 기도제목 상세·홈이 함께 쓰는 부품 — 이니셜 아바타, 이름 표시, 작은 버튼, 섹션 제목, 로딩, 카드 테두리, 피드 카드.
+ * 파일 목적: 친구 탭·친구 기도제목 상세·홈이 함께 쓰는 부품 — 이니셜 아바타, 이름 표시, 작은 버튼, 섹션 제목, 로딩, 카드 테두리,
+ * 피드 카드, "오늘 기도했어요"·"함께 기도하기" 버튼.
  */
 package com.praylist.android.ui.friends
 
@@ -20,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -108,33 +110,47 @@ internal fun cardBorder() = androidx.compose.foundation.BorderStroke(1.dp, Mater
 private const val AVATAR_LARGE_DP = 32
 
 /**
- * 피드 카드: 주인 · 분류 · 제목 · 함께 기도 수 · [함께 기도하기]. 친구 탭 피드와 홈(전체·친구 탭)이 같이 쓴다.
+ * 피드 카드: 주인 · 분류 · 제목 · 함께 기도 수 · [오늘 기도했어요] · [함께 기도하기]. 친구 탭 피드·홈(전체·친구 탭)·친구 프로필이 같이 쓴다.
  *
  * @param item 피드 항목.
  * @param onClick 카드 탭(친구 기도제목 상세로).
  * @param onCoPray 함께 기도하기 누름.
  * @param onCancelCoPray "함께 기도 중 ✓" 을 눌러 취소를 확인했을 때.
  * @param onOwnerClick 주인(아바타·이름)을 눌렀을 때(친구 프로필로).
+ * @param onCheck "오늘 기도했어요" 토글(함께 기도하기 없이 체크만). 함께 기도 중인 카드에는 버튼이 없다(내 사본에서 체크).
+ * @param showOwner 주인 줄(아바타·이름)을 그릴지. 친구 프로필처럼 누구 것인지 이미 보이는 화면은 false.
  */
 @Composable
-fun FeedCard(item: FeedItem, onClick: () -> Unit, onCoPray: () -> Unit, onCancelCoPray: () -> Unit = {}, onOwnerClick: () -> Unit = {}) {
+fun FeedCard(
+    item: FeedItem,
+    onClick: () -> Unit,
+    onCoPray: () -> Unit,
+    onCancelCoPray: () -> Unit = {},
+    onOwnerClick: () -> Unit = {},
+    onCheck: (Boolean) -> Unit = {},
+    showOwner: Boolean = true,
+) {
     val prayer = item.prayer
     Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = cardBorder()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f).clickable(onClick = onOwnerClick),
-                ) {
-                    Avatar(item.owner, size = 24)
-                    Text(
-                        stringResource(R.string.feed_owner, item.owner.displayName, item.owner.handle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (showOwner) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f).clickable(onClick = onOwnerClick),
+                    ) {
+                        Avatar(item.owner, size = 24)
+                        Text(
+                            stringResource(R.string.feed_owner, item.owner.displayName, item.owner.handle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
                 CategoryTag(prayer.category)
             }
@@ -148,12 +164,37 @@ fun FeedCard(item: FeedItem, onClick: () -> Unit, onCoPray: () -> Unit, onCancel
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CoPrayerCount(prayer)
+            CoPrayerCount(prayer)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!item.coPraying) FriendCheckButton(checked = prayer.checkedToday, onToggle = onCheck)
                 Spacer(modifier = Modifier.weight(1f))
                 CoPrayButton(coPraying = item.coPraying, onCoPray = onCoPray, onCancel = onCancelCoPray)
             }
         }
+    }
+}
+
+/**
+ * 친구 기도제목의 "오늘 기도했어요" 버튼. 함께 기도하기(내 리스트로 가져오기) 없이 오늘 기도했다는 체크만 남긴다.
+ * 체크돼 있으면 "오늘 기도함 ✓" 으로 바뀌고, 다시 누르면 취소된다.
+ *
+ * @param checked 오늘 체크했는지.
+ * @param onToggle 새 값과 함께 불린다.
+ * @param modifier 호출자 여백·크기.
+ */
+@Composable
+fun FriendCheckButton(checked: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    if (checked) {
+        TextButton(onClick = { onToggle(false) }, modifier = modifier) {
+            Text(stringResource(R.string.friend_check_done), style = MaterialTheme.typography.labelLarge, color = GreenDeep)
+        }
+    } else {
+        OutlinedButton(
+            onClick = { onToggle(true) },
+            shape = MaterialTheme.shapes.medium,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+            modifier = modifier,
+        ) { Text("🙏 " + stringResource(R.string.friend_check_button), style = MaterialTheme.typography.labelLarge) }
     }
 }
 

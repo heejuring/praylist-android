@@ -8,7 +8,9 @@
  */
 package com.praylist.android
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,6 +20,7 @@ import com.praylist.android.notification.AppNotifications
 import com.praylist.android.ui.PraylistApp
 import com.praylist.android.ui.theme.PraylistTheme
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 
 /**
  * 앱의 진입 액티비티.
@@ -27,6 +30,17 @@ import dagger.hilt.android.AndroidEntryPoint
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    /**
+     * 앱 안의 글은 모두 한국어 리소스뿐인데, Material 3 가 자기 리소스로 그리는 글(시간 입력의 "Hour/Minute" 라벨 등)은
+     * 기기 언어를 따라가서 기기가 영어면 영어로 섞여 나왔다. 액티비티의 리소스 로케일을 한국어로 고정해 라이브러리 글도 한국어로 맞춘다.
+     *
+     * @param newBase 시스템이 주는 기본 컨텍스트.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val config = Configuration(newBase.resources.configuration).apply { setLocale(Locale.KOREAN) }
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     /**
      * 액티비티 생성 시 Compose 콘텐츠를 설정한다.
      *

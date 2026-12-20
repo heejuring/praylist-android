@@ -112,6 +112,34 @@ constructor(
         }
     }
 
+    /**
+     * "오늘 기도했어요"(함께 기도하기 없이 체크만). 성공하면 화면의 체크 상태·횟수를 맞추고, 홈·친구 탭 피드도 함께 바뀐다.
+     *
+     * @param checked 새 값.
+     */
+    fun setChecked(checked: Boolean) {
+        viewModelScope.launch {
+            val ok = runServerCall("친구 기도 체크") { friendRepository.setFriendChecked(route.prayerId, checked) }
+            val prayer = local.value.prayer
+            local.value =
+                when {
+                    !ok -> local.value.copy(message = R.string.check_failed)
+                    prayer == null || prayer.checkedToday == checked -> local.value
+                    else -> {
+                        val delta = if (checked) 1 else -1
+                        local.value.copy(
+                            prayer =
+                            prayer.copy(
+                                checkedToday = checked,
+                                weekCheckCount = (prayer.weekCheckCount + delta).coerceAtLeast(0),
+                                totalCheckCount = (prayer.totalCheckCount + delta).coerceAtLeast(0),
+                            ),
+                        )
+                    }
+                }
+        }
+    }
+
     /** 함께 기도 취소. 내 사본이 지워지고 버튼이 [함께 기도하기] 로 돌아간다. */
     fun cancelCoPray() {
         viewModelScope.launch {

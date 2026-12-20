@@ -1,11 +1,13 @@
 /*
- * 파일 목적: 친구 탭이 보는 데이터(피드·친구 목록·대기 중 신청)를 한 곳에 들고, 신청·수락·거절·끊기·함께 기도하기를 실행한다.
+ * 파일 목적: 친구 탭이 보는 데이터(피드·친구 목록·대기 중 신청)를 한 곳에 들고, 신청·수락·거절·끊기·함께 기도하기·
+ * 친구 기도제목에 직접 "오늘 기도했어요" 체크를 실행한다.
  *
  * 설계: PrayerRepository 와 같은 "메모리 StateFlow" 방식. 서버가 성공을 돌려주면 목록을 바로 손봐서(낙관적 갱신 없이)
  * 화면이 즉시 바뀌게 한다. 디스크 캐시는 두지 않는다 — 친구 피드는 오프라인에서 꼭 봐야 할 데이터가 아니다.
  */
 package com.praylist.android.data.friend
 
+import com.praylist.android.data.prayer.PrayerApi
 import com.praylist.android.data.prayer.PrayerRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,12 +22,17 @@ import kotlinx.coroutines.flow.update
  * 친구 저장소.
  *
  * @param api 친구 API.
- * @param prayerRepository 함께 기도하기로 생긴 내 사본을 홈 목록에 넣기 위해.
+ * @param prayerApi 친구 기도제목에 직접 체크(체크 API 는 내 것·친구 것이 같다).
+ * @param prayerRepository 함께 기도하기로 생긴 내 사본을 홈 목록에 넣기 위해, 그리고 오늘 날짜.
  */
 @Singleton
 class FriendRepository
 @Inject
-constructor(private val api: FriendApi, private val prayerRepository: PrayerRepository) {
+constructor(
+    private val api: FriendApi,
+    private val prayerApi: PrayerApi,
+    private val prayerRepository: PrayerRepository,
+) {
     private val _feed = MutableStateFlow<List<FeedItem>?>(null)
     private val _friends = MutableStateFlow<List<FriendResponse>?>(null)
     private val _requests = MutableStateFlow<List<FriendRequestResponse>?>(null)
@@ -123,6 +130,19 @@ constructor(private val api: FriendApi, private val prayerRepository: PrayerRepo
         _feed.update { list ->
             list?.map { if (it.prayer.id == sourcePrayerId) it.withCoPraying(false) else it }
         }
+    }
+
+    /**
+     * 친구 기도제목에 함께 기도하기 없이 "오늘 기도했어요"만 누르기(또는 취소). 서버가 받아 주면 피드 항목의 체크 상태·횟수를 맞춘다.
+     * 친구 프로필·상세처럼 피드 밖의 목록은 호출한 쪽이 돌려받은 값으로 직접 맞춘다.
+     *
+     * @param prayerId 친구의 기도제목.
+     * @param checked true 면 체크, false 면 취소.
+     */
+    suspend fun setFriendChecked(prayerId: String, checked: Boolean) {
+        val date = prayerRepository.today.toString()
+        if (checked) prayerApi.check(prayerId, date) else prayerApi.uncheck(prayerId, date)
+        _feed.update { list -> list?.map { if (it.prayer.id == prayerId) it.withChecked(checked) else it } }
     }
 
     /** 피드 항목의 "함께 기도 중" 과 함께 기도 수를 같이 맞춘다(서버를 다시 읽기 전까지의 화면용). */

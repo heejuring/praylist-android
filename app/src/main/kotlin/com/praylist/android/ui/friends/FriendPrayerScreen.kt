@@ -1,5 +1,5 @@
 /*
- * 파일 목적: 친구 기도제목 상세 화면. 읽기 전용(제목·내용·사진·함께 기도 수) + 아래에 "함께 기도하기" 버튼.
+ * 파일 목적: 친구 기도제목 상세 화면. 읽기 전용(제목·내용·사진·함께 기도 수) + 아래에 "오늘 기도했어요"·"함께 기도하기" 버튼.
  */
 package com.praylist.android.ui.friends
 
@@ -90,6 +90,7 @@ fun FriendPrayerRoute(onBack: () -> Unit, onProfileClick: (UserSummary) -> Unit 
         onBack = onBack,
         onCoPray = viewModel::coPray,
         onCancelCoPray = viewModel::cancelCoPray,
+        onCheck = viewModel::setChecked,
         onProfileClick = onProfileClick,
         onRetry = viewModel::load,
         snackbar = snackbar,
@@ -111,6 +112,7 @@ fun FriendPrayerRoute(onBack: () -> Unit, onProfileClick: (UserSummary) -> Unit 
  * @param onCoPray 함께 기도하기.
  * @param onRetry 다시 읽기.
  * @param onCancelCoPray 함께 기도 취소(확인 뒤).
+ * @param onCheck "오늘 기도했어요" 토글(함께 기도하기 없이 체크만). 함께 기도 중이면 버튼이 없다(내 사본에서 체크).
  * @param onProfileClick 주인을 눌렀을 때(친구 프로필로).
  * @param snackbar 스낵바.
  * @param onReport 이 기도제목 신고(사유, 설명).
@@ -125,6 +127,7 @@ fun FriendPrayerScreen(
     onCoPray: () -> Unit,
     onRetry: () -> Unit,
     onCancelCoPray: () -> Unit = {},
+    onCheck: (Boolean) -> Unit = {},
     onProfileClick: (UserSummary) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     onReport: (ReportReason, String) -> Unit = { _, _ -> },
@@ -165,6 +168,7 @@ fun FriendPrayerScreen(
                     onCancelCoPray,
                     onProfileClick,
                     modifier = Modifier.weight(1f),
+                    onCheck = onCheck,
                     comments = comments,
                 )
             uiState.notFound ->
@@ -203,7 +207,7 @@ fun FriendPrayerScreen(
     }
 }
 
-/** 주인 · 분류 · 제목 · 기간 · 사진 · 내용 · 함께 기도 수 · 버튼 · 댓글. */
+/** 주인 · 분류 · 제목 · 기간 · 사진 · 내용 · 함께 기도 수 · 버튼(오늘 기도했어요 · 함께 기도하기) · 댓글. */
 @Composable
 private fun FriendPrayerBody(
     prayer: Prayer,
@@ -213,6 +217,7 @@ private fun FriendPrayerBody(
     onCancelCoPray: () -> Unit,
     onProfileClick: (UserSummary) -> Unit,
     modifier: Modifier = Modifier,
+    onCheck: (Boolean) -> Unit = {},
     comments: @Composable () -> Unit = {},
 ) {
     val zone = ZoneId.systemDefault()
@@ -256,6 +261,10 @@ private fun FriendPrayerBody(
         }
         CoPrayerCount(prayer)
         Spacer(modifier = Modifier.height(8.dp))
+        // 함께 기도 중이면 내 사본(홈)에서 체크하므로 여기엔 가벼운 체크 버튼을 두지 않는다.
+        if (!uiState.coPraying) {
+            FriendCheckButton(checked = prayer.checkedToday, onToggle = onCheck, modifier = Modifier.fillMaxWidth().height(52.dp))
+        }
         CoPrayButton(
             coPraying = uiState.coPraying,
             onCoPray = onCoPray,

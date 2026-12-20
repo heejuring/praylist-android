@@ -105,6 +105,7 @@
     <string name="answered_subtitle">지금까지 %1$d개의 기도에 응답받았어요 ✨</string>
     <string name="answered_subtitle_empty">응답받은 기도가 여기에 쌓여요</string>
     <string name="answered_in_days">%1$d일 만에 응답 ✨</string>
+    <string name="answered_same_day">당일 응답 ✨</string>
     <string name="answered_period">%1$s → %2$s</string>
     <string name="answered_empty_title">아직 응답받은 기도가 없어요</string>
     <string name="answered_empty_body">기도제목 상세에서 “응답받았어요”를 누르면 여기에 보관돼요</string>
@@ -147,6 +148,8 @@
     <string name="co_prayers_title">함께 기도하는 사람들</string>
     <string name="co_prayers_empty">아직 함께 기도하는 사람이 없어요</string>
     <string name="co_prayers_failed">목록을 불러오지 못했어요</string>
+    <string name="friend_check_button">오늘 기도했어요</string>
+    <string name="friend_check_done">오늘 기도함 ✓</string>
     <string name="close">닫기</string>
     <string name="profile_empty_title">아직 공개한 기도제목이 없어요</string>
     <string name="profile_empty_body">친구가 “친구 공개”로 올린 기도 중인 기도제목이 여기에 와요</string>

@@ -86,12 +86,31 @@ data class FriendResponse(val user: UserSummary, val since: String)
 /**
  * 친구 피드 한 줄.
  *
- * @property prayer 친구의 기도제목(체크 집계는 비어 있다).
+ * @property prayer 친구의 기도제목. 체크 집계(checkedToday 등)는 주인 것이 아니라 "내가 이 기도제목에 직접 체크한 기록"이다.
  * @property owner 주인.
  * @property coPraying 내가 이미 함께 기도 중(사본이 있음)인지.
  */
 @Serializable
 data class FeedItem(val prayer: Prayer, val owner: UserSummary, val coPraying: Boolean)
+
+/**
+ * 내가 이 친구 기도제목에 오늘 체크했는지를 바꾼 복사본. 횟수도 함께 ±1 해서 서버를 다시 읽기 전까지 화면이 맞게 한다.
+ *
+ * @param checked 새 체크 상태. 이미 같으면 그대로 돌려준다.
+ * @return 바뀐 항목.
+ */
+fun FeedItem.withChecked(checked: Boolean): FeedItem {
+    if (checked == prayer.checkedToday) return this
+    val delta = if (checked) 1 else -1
+    return copy(
+        prayer =
+        prayer.copy(
+            checkedToday = checked,
+            weekCheckCount = (prayer.weekCheckCount + delta).coerceAtLeast(0),
+            totalCheckCount = (prayer.totalCheckCount + delta).coerceAtLeast(0),
+        ),
+    )
+}
 
 /** 친구 API. 모두 로그인 필요(Authorized OkHttp). */
 interface FriendApi {
@@ -143,8 +162,9 @@ interface FriendApi {
      * 친구 한 명의 공개 기도제목(프로필 화면). 피드와 같은 모양.
      *
      * @param userId 친구.
+     * @param date 기기 로컬 날짜(yyyy-MM-dd). 내 체크 집계 기준.
      * @return 그 친구의 기도 중인 '친구 공개' 기도제목, 최신순. 친구가 아니면 404.
      */
     @GET("api/v1/users/{userId}/prayers")
-    suspend fun prayersOf(@Path("userId") userId: String): List<FeedItem>
+    suspend fun prayersOf(@Path("userId") userId: String, @Query("date") date: String): List<FeedItem>
 }

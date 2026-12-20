@@ -96,6 +96,7 @@ fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, onProfileClick: (UserSummary
             onUnfriend = viewModel::unfriend,
             onCoPray = viewModel::coPray,
             onCancelCoPray = viewModel::cancelCoPray,
+            onCheck = viewModel::setChecked,
             onTabChange = viewModel::selectTab,
             onPrayerClick = onPrayerClick,
             onProfileClick = onProfileClick,
@@ -116,6 +117,7 @@ fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, onProfileClick: (UserSummary
  * @property onUnfriend 친구 끊기(사용자 ID).
  * @property onCoPray 함께 기도하기(기도제목 ID).
  * @property onCancelCoPray 함께 기도 취소(기도제목 ID).
+ * @property onCheck 피드 카드의 "오늘 기도했어요" 토글(기도제목 ID, 새 값). 함께 기도하기 없이 체크만 남긴다.
  * @property onTabChange 하위 탭 변경.
  * @property onPrayerClick 피드 카드 탭.
  * @property onProfileClick 친구(피드 카드 주인·친구 목록 행)를 눌렀을 때(프로필로).
@@ -130,6 +132,7 @@ data class FriendsActions(
     val onUnfriend: (String) -> Unit = {},
     val onCoPray: (String) -> Unit = {},
     val onCancelCoPray: (String) -> Unit = {},
+    val onCheck: (String, Boolean) -> Unit = { _, _ -> },
     val onTabChange: (FriendsTab) -> Unit = {},
     val onPrayerClick: (FeedItem) -> Unit = {},
     val onProfileClick: (UserSummary) -> Unit = {},
@@ -195,6 +198,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(uiState: Fr
                     onCoPray = { actions.onCoPray(item.prayer.id) },
                     onCancelCoPray = { actions.onCancelCoPray(item.prayer.id) },
                     onOwnerClick = { actions.onProfileClick(item.owner) },
+                    onCheck = { actions.onCheck(item.prayer.id, it) },
                 )
             }
     }

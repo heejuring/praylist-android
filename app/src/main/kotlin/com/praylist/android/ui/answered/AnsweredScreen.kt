@@ -1,6 +1,6 @@
 /*
  * 파일 목적: 응답 보관함(기획서 화면 S8). 응답받은 기도가 버터 톤 카드로 쌓인다 — "하나님의 일하심을 한눈에".
- * 각 카드: "N일 만에 응답 ✨", 제목, 응답 기록 인용, 기도 시작일 → 응답일.
+ * 각 카드: "N일 만에 응답 ✨"(같은 날이면 "당일 응답 ✨"), 제목, 응답 기록 인용, 기도 시작일 → 응답일.
  */
 package com.praylist.android.ui.answered
 
@@ -146,8 +146,9 @@ fun AnsweredScreen(uiState: AnsweredUiState, onPrayerClick: (String) -> Unit, on
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    val days = PrayerDays.daysUntilAnswered(created, answeredAt, zone)
                     Tag(
-                        stringResource(R.string.answered_in_days, PrayerDays.daysUntilAnswered(created, answeredAt, zone)),
+                        if (days == 0L) stringResource(R.string.answered_same_day) else stringResource(R.string.answered_in_days, days),
                         ButterSoft,
                         ButterDeep,
                     )

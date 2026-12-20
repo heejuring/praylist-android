@@ -152,6 +152,20 @@ constructor(private val repository: PrayerRepository, private val friendReposito
     }
 
     /**
+     * 친구 카드의 "오늘 기도했어요"(함께 기도하기 없이 체크만). 실패하면 [HomeUiState.checkFailed] 가 켜진다.
+     *
+     * @param prayerId 친구의 기도제목.
+     * @param checked 새 값.
+     */
+    fun setFriendChecked(prayerId: String, checked: Boolean) {
+        viewModelScope.launch {
+            if (!runServerCall("친구 기도 체크") { friendRepository.setFriendChecked(prayerId, checked) }) {
+                flags.update { it.copy(checkFailed = true) }
+            }
+        }
+    }
+
+    /**
      * 친구 기도제목을 내 리스트로 가져온다(함께 기도하기). 성공하면 내 목록에 사본이 생겨 전체 탭에 바로 보인다.
      *
      * @param prayerId 친구의 원본 기도제목.

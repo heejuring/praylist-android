@@ -142,7 +142,7 @@ fun MyScreen(
                 stringResource(R.string.my_version, BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 96.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
