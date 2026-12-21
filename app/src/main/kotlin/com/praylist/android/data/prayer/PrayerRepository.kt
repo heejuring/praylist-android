@@ -237,8 +237,13 @@ constructor(
         }
     }
 
-    /** 로그아웃 때 메모리·디스크 캐시를 모두 비운다. 진행 중인 새로고침이 있으면 끝난 뒤에 비워 되살아나지 않게 한다. */
+    /**
+     * 로그아웃 때 메모리·디스크 캐시를 모두 비운다. 화면에서 바로 사라지도록 메모리는 즉시 비우고,
+     * 진행 중인 새로고침이 있으면 그것이 끝난 뒤 한 번 더 비워 되살아나지 않게 한다.
+     */
     suspend fun clear() {
+        _praying.value = null
+        _answered.value = null
         refreshLock.withLock {
             _praying.value = null
             _answered.value = null
