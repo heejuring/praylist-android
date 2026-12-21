@@ -75,6 +75,8 @@ constructor(
             val date = today.toString()
             val praying = api.list(STATUS_PRAYING, date)
             val answered = api.list(STATUS_ANSWERED, date)
+            // 서버를 기다리는 사이 로그아웃됐으면(위젯의 백그라운드 새로고침 등) 그 사람의 목록을 캐시에 남기지 않는다.
+            if (tokenStore.userId() != userId) return
             _praying.value = praying
             _answered.value = answered
             dao.replaceAll((praying + answered).map { it.toEntity(userId, json) })
@@ -235,12 +237,14 @@ constructor(
         }
     }
 
-    /** 로그아웃 때 메모리·디스크 캐시를 모두 비운다. */
+    /** 로그아웃 때 메모리·디스크 캐시를 모두 비운다. 진행 중인 새로고침이 있으면 끝난 뒤에 비워 되살아나지 않게 한다. */
     suspend fun clear() {
-        _praying.value = null
-        _answered.value = null
-        cachedUserId = null
-        dao.clear()
+        refreshLock.withLock {
+            _praying.value = null
+            _answered.value = null
+            cachedUserId = null
+            dao.clear()
+        }
     }
 
     /** 메모리와 디스크 둘 다 갱신. */

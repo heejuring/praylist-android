@@ -73,6 +73,20 @@ class PrayerRepositoryTest {
     }
 
     @Test
+    fun `서버 응답을 기다리는 사이 로그아웃되면 그 목록을 캐시에 남기지 않는다`() = runTest {
+        coEvery { api.list("praying", any()) } coAnswers {
+            coEvery { tokenStore.userId() } returns null // 응답이 오기 전에 로그아웃
+            listOf(prayer("a"))
+        }
+        coEvery { api.list("answered", any()) } returns emptyList()
+
+        repository.refresh()
+
+        assertEquals(null, repository.praying.value)
+        assertEquals(emptySet<String>(), dao.rows.keys)
+    }
+
+    @Test
     fun `로그아웃하면 디스크 캐시도 비운다`() = runTest {
         stubLists(praying = listOf(prayer("a")))
         repository.refresh()
