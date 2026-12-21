@@ -5,13 +5,15 @@
  *  - Hilt는 @HiltAndroidApp이 붙은 Application을 기준으로 앱 전역(Singleton) 컴포넌트를 생성한다.
  *    이 클래스가 없으면 @AndroidEntryPoint 액티비티·@HiltViewModel 이 동작하지 않는다.
  *  - AndroidManifest.xml 의 android:name=".PraylistApplication" 과 짝을 이룬다.
- *  - 앱 전역 초기화(알림 채널 생성 Sprint 4, 크래시 리포트 Sprint 5)도 여기서 한다.
+ *  - 앱 전역 초기화(알림 채널 생성 Sprint 4, 홈 위젯 동기화 시작)도 여기서 한다.
  */
 package com.praylist.android
 
 import android.app.Application
 import com.praylist.android.notification.AppNotifications
+import com.praylist.android.widget.WidgetSync
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 
 /**
  * 프레이리스트 앱의 [Application].
@@ -21,9 +23,14 @@ import dagger.hilt.android.HiltAndroidApp
  */
 @HiltAndroidApp
 class PraylistApplication : Application() {
+    /** 홈 위젯 동기화(Hilt 주입). 기도제목 캐시가 바뀔 때마다 위젯을 다시 그린다. */
+    @Inject
+    lateinit var widgetSync: WidgetSync
+
     override fun onCreate() {
         super.onCreate()
         // 알림 채널은 앱이 켜질 때마다 보장한다(있으면 그대로). 리마인더·푸시 둘 다 이 채널을 쓴다.
         AppNotifications.ensureChannels(this)
+        widgetSync.start()
     }
 }

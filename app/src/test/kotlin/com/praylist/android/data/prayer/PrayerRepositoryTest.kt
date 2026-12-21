@@ -56,6 +56,23 @@ class PrayerRepositoryTest {
     }
 
     @Test
+    fun `loadCache 는 서버 없이 디스크 캐시만 올리고, 로그인 전이면 null 을 돌려준다`() = runTest {
+        stubLists(praying = listOf(prayer("a")))
+        repository.refresh()
+
+        // 위젯이 프로세스를 새로 띄운 상황: 서버는 부르지 않는다.
+        val cold = PrayerRepository(api, mediaApi, dao, Json { ignoreUnknownKeys = true }, tokenStore, clock)
+        coEvery { api.list(any(), any()) } throws IllegalStateException("서버를 부르면 안 된다")
+        assertEquals("user-1", cold.loadCache())
+        assertEquals(listOf("a"), cold.praying.value!!.map { it.id })
+
+        coEvery { tokenStore.userId() } returns null
+        val loggedOut = PrayerRepository(api, mediaApi, dao, Json { ignoreUnknownKeys = true }, tokenStore, clock)
+        assertEquals(null, loggedOut.loadCache())
+        assertEquals(null, loggedOut.praying.value)
+    }
+
+    @Test
     fun `로그아웃하면 디스크 캐시도 비운다`() = runTest {
         stubLists(praying = listOf(prayer("a")))
         repository.refresh()

@@ -59,8 +59,7 @@ constructor(
     /** 응답받은 목록(보관함). 읽기 전에는 null. */
     val answered: StateFlow<List<Prayer>?> = _answered.asStateFlow()
 
-    /** @return 기기 로컬 기준 오늘 날짜. 모든 체크·집계 요청에 이 값을 보낸다(기획서 06 "KST 기준 날짜"). */
-    /** 기기 기준 오늘 날짜. 서버에 집계 기준으로 보낸다. */
+    /** 기기 로컬 기준 오늘 날짜. 모든 체크·집계 요청에 이 값을 보낸다(기획서 06 "KST 기준 날짜"). */
     val today: LocalDate get() = LocalDate.now(clock)
 
     /**
@@ -72,22 +71,7 @@ constructor(
      */
     suspend fun refresh() {
         refreshLock.withLock {
-            val userId = tokenStore.userId() ?: return
-            if (userId != cachedUserId) {
-                _praying.value = null
-                _answered.value = null
-                if (cachedUserId != null) dao.clear() // 같은 폰에서 다른 사람이 로그인: 이전 사람의 캐시를 지운다.
-                cachedUserId = userId
-            }
-            if (_praying.value == null) {
-                // Room 에 남은 마지막 목록을 먼저 올린다. 비어 있으면(첫 실행) 그대로 null 로 두어 로딩 표시가 나온다.
-                val rows = dao.all(userId)
-                if (rows.isNotEmpty()) {
-                    val prayers = rows.map { json.decodeFromString(Prayer.serializer(), it.json) }
-                    _praying.value = prayers.filter { it.status == PrayerStatus.PRAYING }
-                    _answered.value = prayers.filter { it.status == PrayerStatus.ANSWERED }
-                }
-            }
+            val userId = loadCacheLocked() ?: return
             val date = today.toString()
             val praying = api.list(STATUS_PRAYING, date)
             val answered = api.list(STATUS_ANSWERED, date)
@@ -95,6 +79,35 @@ constructor(
             _answered.value = answered
             dao.replaceAll((praying + answered).map { it.toEntity(userId, json) })
         }
+    }
+
+    /**
+     * 서버 호출 없이 메모리 캐시를 준비한다: 계정이 바뀌었으면 비우고, 메모리가 비어 있으면 Room 에서 채운다.
+     * 홈 위젯처럼 "지금 있는 것만 빨리 보여 주고" 네트워크는 따로 돌리는 곳에서 쓴다.
+     *
+     * @return 로그인한 사용자 id. 로그인 상태가 아니면 null(캐시는 건드리지 않는다).
+     */
+    suspend fun loadCache(): String? = refreshLock.withLock { loadCacheLocked() }
+
+    /** [loadCache] 의 본체. [refreshLock] 을 잡은 채로만 부른다. */
+    private suspend fun loadCacheLocked(): String? {
+        val userId = tokenStore.userId() ?: return null
+        if (userId != cachedUserId) {
+            _praying.value = null
+            _answered.value = null
+            if (cachedUserId != null) dao.clear() // 같은 폰에서 다른 사람이 로그인: 이전 사람의 캐시를 지운다.
+            cachedUserId = userId
+        }
+        if (_praying.value == null) {
+            // Room 에 남은 마지막 목록을 먼저 올린다. 비어 있으면(첫 실행) 그대로 null 로 두어 로딩 표시가 나온다.
+            val rows = dao.all(userId)
+            if (rows.isNotEmpty()) {
+                val prayers = rows.map { json.decodeFromString(Prayer.serializer(), it.json) }
+                _praying.value = prayers.filter { it.status == PrayerStatus.PRAYING }
+                _answered.value = prayers.filter { it.status == PrayerStatus.ANSWERED }
+            }
+        }
+        return userId
     }
 
     /**

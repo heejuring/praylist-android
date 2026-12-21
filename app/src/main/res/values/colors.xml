@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- XML 리소스에서만 필요한 색(창 배경·런처 아이콘 배경). 화면 색은 Color.kt 를 쓴다. -->
+<!-- XML 리소스에서만 필요한 색(창 배경·런처 아이콘 배경·위젯 체크 아이콘). 화면 색은 Color.kt 를 쓴다. -->
 <resources>
     <color name="ivory">#FFFDF8</color>
     <color name="ic_launcher_background">#FFFDF8</color>
+    <color name="widget_check_on">#7CC98F</color>    <!-- Color.kt FreshGreen -->
+    <color name="widget_check_off">#C2BCB1</color>   <!-- Color.kt Faint -->
 </resources>

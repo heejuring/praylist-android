@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  "오늘의 기도" 홈 위젯의 크기·갱신 규칙.
+   - 기본 4×2 칸(가로 250dp × 세로 110dp 이상). 세로로 늘리면 더 많은 기도제목이 보인다(목록은 스크롤도 된다).
+   - updatePeriodMillis 30분: 시스템이 허용하는 최소 주기. 자정이 지나면 늦어도 30분 안에 "오늘" 체크가 새로 계산된다.
+     앱 안에서 체크·작성하면 WidgetSync 가 즉시 다시 그리므로 이 주기는 보조 수단이다.
+   - initialLayout 은 Glance 가 제공하는 로딩 레이아웃. 첫 그리기 전까지 잠깐 보인다.
+   - previewImage 는 위젯 고르는 화면에 보이는 미리보기(에뮬레이터 캡처, drawable-nodpi).
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewImage="@drawable/widget_preview"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

@@ -235,4 +235,13 @@
     <string name="notif_kind_comment">내 기도제목에 댓글이 달렸을 때</string>
     <string name="notif_kind_friend">친구 신청·수락</string>
     <string name="notif_saved">알림 설정을 저장했어요</string>
+
+    <!-- 홈 화면 위젯 -->
+    <string name="widget_label">오늘의 기도</string>
+    <string name="widget_description">오늘의 기도제목을 홈 화면에서 보고 바로 체크해요</string>
+    <string name="widget_logged_out">앱에서 로그인하면 오늘의 기도가 여기에 보여요</string>
+    <string name="widget_loading">불러오는 중…</string>
+    <string name="widget_progress_short">%1$d / %2$d</string>
+    <string name="widget_cd_check">오늘 기도했어요로 표시</string>
+    <string name="widget_cd_uncheck">오늘 기도했어요 취소</string>
 </resources>

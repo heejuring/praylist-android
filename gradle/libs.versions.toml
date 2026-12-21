@@ -32,6 +32,7 @@ okhttp = "5.5.0"
 kotlinxSerialization = "1.11.0"
 datastore = "1.2.1"
 room = "2.8.5"
+glance = "1.2.0" # 홈 화면 위젯(Compose 문법으로 RemoteViews 생성)
 coil = "3.4.0" # 3.5+ 는 Kotlin 2.4+ stdlib 를 요구해 Kotlin 2.3.21 과 충돌한다
 media3 = "1.11.1"
 firebaseBom = "35.3.0" # firebase-messaging 26.0.3 포함
@@ -78,6 +79,10 @@ retrofit-kotlinx-serialization = { group = "com.squareup.retrofit2", name = "con
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }                          # HTTP 클라이언트
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" } # 리플렉션 없는 JSON
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" } # 로그인 토큰 보관
+
+# ---- 홈 화면 위젯 ----
+androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" } # 오늘의 기도 위젯 본체
+androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }   # 위젯 색 테마(Material 3)
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }       # 기기 DB(SQLite): 오프라인 캐시
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }               # suspend DAO, Flow 조회
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }     # DAO 코드 생성(KSP)

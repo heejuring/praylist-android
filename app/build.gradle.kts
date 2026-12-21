@@ -179,6 +179,10 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
 
+    // ---- 홈 화면 위젯 (Glance) ----
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+
     // ---- 사진 · 영상 ----
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
