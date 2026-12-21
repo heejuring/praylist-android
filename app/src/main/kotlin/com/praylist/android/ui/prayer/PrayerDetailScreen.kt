@@ -342,7 +342,7 @@ private fun CoPrayInfo(prayer: Prayer, onProfileClick: (UserSummary) -> Unit) {
                     Text(stringResource(R.string.detail_source_answered), style = MaterialTheme.typography.labelLarge, color = ButterDeep)
                 }
             }
-            CoPrayerCount(prayer)
+            CoPrayerCount(prayer, onProfileClick)
         }
     }
 }

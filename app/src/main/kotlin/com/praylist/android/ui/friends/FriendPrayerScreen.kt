@@ -259,7 +259,7 @@ private fun FriendPrayerBody(
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) { Text(content, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp)) }
         }
-        CoPrayerCount(prayer)
+        CoPrayerCount(prayer, onProfileClick)
         Spacer(modifier = Modifier.height(8.dp))
         // 함께 기도 중이면 내 사본(홈)에서 체크하므로 여기엔 가벼운 체크 버튼을 두지 않는다.
         if (!uiState.coPraying) {

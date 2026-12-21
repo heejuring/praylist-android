@@ -50,10 +50,16 @@ import com.praylist.android.ui.theme.PraylistTheme
  *
  * @param onBack 뒤로.
  * @param onPrayerClick 카드 탭 → 친구 기도제목 상세.
+ * @param onProfileClick 함께 기도하는 사람 목록에서 다른 사람을 눌렀을 때(그 사람 프로필로).
  * @param viewModel Hilt.
  */
 @Composable
-fun FriendProfileRoute(onBack: () -> Unit, onPrayerClick: (FeedItem) -> Unit, viewModel: FriendProfileViewModel = hiltViewModel()) {
+fun FriendProfileRoute(
+    onBack: () -> Unit,
+    onPrayerClick: (FeedItem) -> Unit,
+    onProfileClick: (UserSummary) -> Unit = {},
+    viewModel: FriendProfileViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val messageText = uiState.message?.let { stringResource(it) }
@@ -71,6 +77,7 @@ fun FriendProfileRoute(onBack: () -> Unit, onPrayerClick: (FeedItem) -> Unit, vi
         onCancelCoPray = viewModel::cancelCoPray,
         onCheck = viewModel::setChecked,
         onRetry = viewModel::load,
+        onProfileClick = onProfileClick,
         snackbar = snackbar,
     )
 }
@@ -85,6 +92,7 @@ fun FriendProfileRoute(onBack: () -> Unit, onPrayerClick: (FeedItem) -> Unit, vi
  * @param onCancelCoPray 함께 기도 취소(원본 id).
  * @param onRetry 다시 읽기.
  * @param onCheck "오늘 기도했어요" 토글(기도제목 id, 새 값).
+ * @param onProfileClick 함께 기도하는 사람 목록에서 다른 사람을 눌렀을 때(그 사람 프로필로).
  * @param snackbar 스낵바.
  */
 @Composable
@@ -96,6 +104,7 @@ fun FriendProfileScreen(
     onCancelCoPray: (String) -> Unit,
     onRetry: () -> Unit,
     onCheck: (String, Boolean) -> Unit = { _, _ -> },
+    onProfileClick: (UserSummary) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
@@ -123,6 +132,7 @@ fun FriendProfileScreen(
                             onCoPray = { onCoPray(item.prayer.id) },
                             onCancelCoPray = { onCancelCoPray(item.prayer.id) },
                             onCheck = { onCheck(item.prayer.id, it) },
+                            onPersonClick = onProfileClick,
                             showOwner = false,
                         )
                     }

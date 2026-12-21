@@ -8,7 +8,7 @@
  *    체크·작성이 바로 반영되고, 세션이 닫힌 뒤의 변화는 WidgetSync 가 updateAll 로 다시 연다.
  *
  * 화면 구성(위에서부터): 제목 "오늘의 기도" + 진행 문구 / 오른쪽에 "체크 수 / 전체" / 기도제목 목록(체크 원 + 제목).
- *  - 고정된 기도제목이 먼저, 그다음 최신순(홈과 같은 순서). 체크한 항목은 연한 색에 취소선.
+ *  - 고정된 기도제목이 먼저, 그다음 최신순(홈과 같은 순서). 체크한 항목은 연한 색에 취소선. 오른쪽에 개인/중보 태그.
  *  - 제목·헤더를 누르면 앱이 열리고, 체크 원을 누르면 ToggleCheckAction 이 돈다.
  *  - 로그인 전이면 안내 문구만, 기도제목이 없으면 "기도제목을 만들면…" 문구만 보인다.
  */
@@ -55,10 +55,14 @@ import androidx.glance.unit.ColorProvider
 import com.praylist.android.MainActivity
 import com.praylist.android.R
 import com.praylist.android.data.prayer.Prayer
+import com.praylist.android.data.prayer.PrayerCategory
 import com.praylist.android.ui.theme.Faint
 import com.praylist.android.ui.theme.GreenDeep
 import com.praylist.android.ui.theme.InkBrown
 import com.praylist.android.ui.theme.Ivory
+import com.praylist.android.ui.theme.Mint
+import com.praylist.android.ui.theme.PeachDeep
+import com.praylist.android.ui.theme.PeachSoft
 import com.praylist.android.ui.theme.Sub
 
 /** 위젯이 그릴 상태. */
@@ -170,7 +174,7 @@ private fun PrayerList(prayers: List<Prayer>) {
     }
 }
 
-/** 한 줄: 체크 원(토글) + 제목(앱 열기). */
+/** 한 줄: 체크 원(토글) + 제목(앱 열기) + 개인/중보 태그. */
 @Composable
 private fun PrayerRow(prayer: Prayer) {
     val context = LocalContext.current
@@ -201,6 +205,28 @@ private fun PrayerRow(prayer: Prayer) {
             },
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
+        )
+        Spacer(modifier = GlanceModifier.width(8.dp))
+        CategoryTag(prayer.category)
+    }
+}
+
+/** 개인(그린)/중보(피치) 작은 태그. 홈 카드의 태그와 같은 색 규칙(기획서 03). */
+@Composable
+private fun CategoryTag(category: PrayerCategory) {
+    val context = LocalContext.current
+    val (label, background, foreground) =
+        when (category) {
+            PrayerCategory.PERSONAL -> Triple(context.getString(R.string.category_personal), Mint, GreenDeep)
+            PrayerCategory.INTERCESSION -> Triple(context.getString(R.string.category_intercession), PeachSoft, PeachDeep)
+        }
+    Box(
+        modifier = GlanceModifier.background(ColorProvider(background)).cornerRadius(8.dp).padding(horizontal = 7.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = label,
+            style = TextStyle(color = ColorProvider(foreground), fontSize = 11.sp, fontWeight = FontWeight.Medium),
+            maxLines = 1,
         )
     }
 }

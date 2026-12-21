@@ -118,6 +118,7 @@ private const val AVATAR_LARGE_DP = 32
  * @param onCancelCoPray "함께 기도 중 ✓" 을 눌러 취소를 확인했을 때.
  * @param onOwnerClick 주인(아바타·이름)을 눌렀을 때(친구 프로필로).
  * @param onCheck "오늘 기도했어요" 토글(함께 기도하기 없이 체크만). 함께 기도 중인 카드에는 버튼이 없다(내 사본에서 체크).
+ * @param onPersonClick "n명이 함께 기도하고 있어요" 목록에서 사람을 눌렀을 때(그 사람 프로필로).
  * @param showOwner 주인 줄(아바타·이름)을 그릴지. 친구 프로필처럼 누구 것인지 이미 보이는 화면은 false.
  */
 @Composable
@@ -128,6 +129,7 @@ fun FeedCard(
     onCancelCoPray: () -> Unit = {},
     onOwnerClick: () -> Unit = {},
     onCheck: (Boolean) -> Unit = {},
+    onPersonClick: (UserSummary) -> Unit = {},
     showOwner: Boolean = true,
 ) {
     val prayer = item.prayer
@@ -164,7 +166,7 @@ fun FeedCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            CoPrayerCount(prayer)
+            CoPrayerCount(prayer, onPersonClick)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!item.coPraying) FriendCheckButton(checked = prayer.checkedToday, onToggle = onCheck)
                 Spacer(modifier = Modifier.weight(1f))
@@ -242,10 +244,11 @@ fun CoPrayButton(coPraying: Boolean, onCoPray: () -> Unit, onCancel: () -> Unit 
  * "🙏 n명이 함께 기도하고 있어요". 누르면 누가 함께 기도하는지 목록 창이 뜬다. 0명이면 아무것도 그리지 않는다.
  *
  * @param prayer 원본 기도제목(내 것 또는 친구 것).
+ * @param onPersonClick 목록에서 사람(한 줄 전체)을 눌렀을 때. 창을 닫고 그 사람 프로필로 간다. 친구가 아니면 프로필 화면이 "볼 수 없음"을 보여 준다.
  * @param modifier 호출자 여백.
  */
 @Composable
-fun CoPrayerCount(prayer: Prayer, modifier: Modifier = Modifier) {
+fun CoPrayerCount(prayer: Prayer, onPersonClick: (UserSummary) -> Unit = {}, modifier: Modifier = Modifier) {
     if (prayer.coPrayerCount <= 0) return
     var open by remember { mutableStateOf(false) }
     Text(
@@ -254,18 +257,33 @@ fun CoPrayerCount(prayer: Prayer, modifier: Modifier = Modifier) {
         color = PeachDeep,
         modifier = modifier.clickable { open = true },
     )
-    if (open) CoPrayersDialog(prayerId = prayer.id, onDismiss = { open = false })
+    if (open) {
+        CoPrayersDialog(
+            prayerId = prayer.id,
+            onPersonClick = { person ->
+                open = false
+                onPersonClick(person)
+            },
+            onDismiss = { open = false },
+        )
+    }
 }
 
 /**
  * 함께 기도하는 사람 목록 창. 열릴 때 서버에서 읽는다.
  *
  * @param prayerId 원본.
+ * @param onPersonClick 사람 줄을 눌렀을 때(내 줄은 누를 수 없다).
  * @param onDismiss 닫기.
  * @param viewModel 목록 읽기(화면당 하나를 같이 쓴다. 창은 한 번에 하나만 열린다).
  */
 @Composable
-private fun CoPrayersDialog(prayerId: String, onDismiss: () -> Unit, viewModel: CoPrayersViewModel = hiltViewModel()) {
+private fun CoPrayersDialog(
+    prayerId: String,
+    onPersonClick: (UserSummary) -> Unit,
+    onDismiss: () -> Unit,
+    viewModel: CoPrayersViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(prayerId) { viewModel.load(prayerId) }
     AlertDialog(
@@ -278,11 +296,21 @@ private fun CoPrayersDialog(prayerId: String, onDismiss: () -> Unit, viewModel: 
                 people == null -> LoadingRow()
                 people.isEmpty() -> Text(stringResource(R.string.co_prayers_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else ->
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LazyColumn {
                         items(people, key = { it.id }) { person ->
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val mine = person.id == state.myId
+                            // 줄 전체(아바타·이름·빈 공간)가 눌리도록 Row 에 clickable 을 건다. 내 줄은 갈 곳이 없으니 누를 수 없다.
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .then(if (mine) Modifier else Modifier.clickable { onPersonClick(person) })
+                                    .padding(vertical = 6.dp),
+                            ) {
                                 Avatar(person, size = 32)
-                                PersonName(person)
+                                PersonName(person, modifier = Modifier.weight(1f))
                             }
                         }
                     }

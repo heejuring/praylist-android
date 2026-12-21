@@ -199,6 +199,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(uiState: Fr
                     onCancelCoPray = { actions.onCancelCoPray(item.prayer.id) },
                     onOwnerClick = { actions.onProfileClick(item.owner) },
                     onCheck = { actions.onCheck(item.prayer.id, it) },
+                    onPersonClick = actions.onProfileClick,
                 )
             }
     }

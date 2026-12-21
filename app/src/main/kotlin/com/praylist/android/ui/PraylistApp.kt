@@ -242,6 +242,7 @@ private fun MainNavGraph(navController: NavHostController, onLogout: () -> Unit,
             FriendProfileRoute(
                 onBack = { navController.popBackStack() },
                 onPrayerClick = { item -> openFriendPrayer(navController, item) },
+                onProfileClick = { user -> openFriendProfile(navController, user) },
             )
         }
         composable<AnsweredDestination> {

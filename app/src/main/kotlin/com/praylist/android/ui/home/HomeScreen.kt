@@ -256,6 +256,7 @@ private fun LazyListScope.friendCards(feed: List<FeedItem>, actions: HomeActions
             onCancelCoPray = { actions.onCancelCoPray(item.prayer.id) },
             onOwnerClick = { actions.onOwnerClick(item.owner) },
             onCheck = { actions.onFriendCheck(item.prayer.id, it) },
+            onPersonClick = actions.onOwnerClick,
         )
     }
 }
