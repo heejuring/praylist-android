@@ -50,8 +50,8 @@ android {
         // Android 8.0 이상. 어댑티브 아이콘·알림 채널이 26부터 지원되고 사용자 99%를 커버한다(기획서 07).
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

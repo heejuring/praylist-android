@@ -16,3 +16,11 @@
 -keepclassmembers class <2>$<3> { kotlinx.serialization.KSerializer serializer(...); }
 -if @kotlinx.serialization.Serializable class ** { public static ** INSTANCE; }
 -keepclassmembers class <1> { public static <1> INSTANCE; kotlinx.serialization.KSerializer serializer(...); }
+
+# Glance 위젯 버튼 동작(ActionCallback)은 클래스 이름으로 찾아 기본 생성자로 만들어진다(리플렉션).
+# Glance 자체 규칙은 클래스 이름만 지키므로, 생성자까지 지켜야 스토어 빌드에서 체크 버튼이 눌린다.
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }
+
+# Glance 는 위젯을 WorkManager 작업으로 그리고, WorkManager 는 InputMerger 를 이름으로 찾아 기본 생성자로 만든다(리플렉션).
+# 생성자가 지워지면 스토어 빌드에서 위젯이 로딩 화면에 멈춘다.
+-keep class * extends androidx.work.InputMerger { <init>(); }
