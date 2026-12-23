@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
+import okhttp3.Dispatcher
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -65,6 +66,9 @@ object NetworkModule {
     /**
      * 기본 클라이언트를 바탕으로(연결 풀 공유) 토큰 첨부·자동 재발급을 더한 클라이언트.
      *
+     * 요청 대기열(Dispatcher)은 기본 클라이언트와 나눈다. 한 서버로 동시에 5개까지만 나가는데, 토큰이 만료된 요청 5개가
+     * 자리를 다 차지한 채 재발급을 기다리면 같은 대기열의 재발급 요청이 나가지 못해 모두 영원히 멈춘다(무한 로딩).
+     *
      * @param base 기본 클라이언트.
      * @param authInterceptor access 토큰 첨부.
      * @param tokenAuthenticator 401 시 재발급.
@@ -79,6 +83,7 @@ object NetworkModule {
         tokenAuthenticator: TokenAuthenticator,
     ): OkHttpClient = base
         .newBuilder()
+        .dispatcher(Dispatcher())
         .addInterceptor(authInterceptor)
         .authenticator(tokenAuthenticator)
         .build()

@@ -123,7 +123,7 @@ interface FriendApi {
 
     /**
      * @param body 상대 아이디.
-     * @return 신청 행. 상대가 먼저 신청해 뒀으면 바로 친구가 된다(409=이미 신청·친구).
+     * @return 신청 행. 409=이미 신청함·상대가 먼저 신청함·이미 친구(자동으로 친구가 되지는 않는다).
      */
     @POST("api/v1/friends/requests")
     suspend fun request(@Body body: FriendRequestBody): FriendRequestResponse

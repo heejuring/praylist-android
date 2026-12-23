@@ -140,8 +140,9 @@ fun PraylistApp(
     viewModel: SessionViewModel = hiltViewModel(),
 ) {
     val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
+    val inviteHandle by viewModel.inviteHandle.collectAsStateWithLifecycle()
     when (isLoggedIn) {
-        true -> MainScaffold(onLogout = viewModel::logout, openNotifications = openNotifications)
+        true -> MainScaffold(onLogout = viewModel::logout, openNotifications = openNotifications, inviteHandle = inviteHandle)
         false -> LoginRoute()
         // 첫 읽기 전: 시작 화면과 같은 아이보리만 칠한다.
         null -> Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
@@ -161,7 +162,7 @@ private val tabs =
 
 /** 로그인한 뒤의 화면: 탭 4개 + 가운데 ➕. 로그아웃하면 이 NavHost가 통째로 사라져 이동 기록도 함께 지워진다. */
 @Composable
-private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<Boolean>) {
+private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<Boolean>, inviteHandle: String?) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val onTab = tabs.any { tab -> backStack?.destination?.hasRoute(tab.destination::class) == true }
@@ -184,6 +185,8 @@ private fun MainScaffold(onLogout: () -> Unit, openNotifications: MutableState<B
             navController.navigate(NotificationsDestination) { launchSingleTop = true }
         }
     }
+    // 초대 링크로 열렸으면 친구 탭으로 간다. 초대한 사람 찾기는 FriendsRoute 가 이어서 한다.
+    LaunchedEffect(inviteHandle) { if (inviteHandle != null) openFriendsTab(navController) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = { if (onTab) BottomTabs(navController) },
@@ -295,12 +298,17 @@ private fun openNotificationTarget(navController: NavHostController, item: Notif
     val prayerId = item.prayerId
     when {
         item.kind == NotificationKind.FRIEND_REQUEST || item.kind == NotificationKind.FRIEND_ACCEPTED ->
-            navController.navigate(FriendsDestination) {
-                popUpTo(HomeDestination) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
+            openFriendsTab(navController)
         prayerId != null -> navController.navigate(PrayerDetailDestination(prayerId))
+    }
+}
+
+/** 친구 탭으로 옮겨 간다(하단 탭을 누른 것과 같다). 친구 알림과 초대 링크가 쓴다. */
+private fun openFriendsTab(navController: NavHostController) {
+    navController.navigate(FriendsDestination) {
+        popUpTo(HomeDestination) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 

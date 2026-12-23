@@ -66,7 +66,7 @@ constructor(
     suspend fun search(handle: String): UserSearchResponse = api.search(handle.trim().removePrefix("@"))
 
     /**
-     * 친구 신청. 상대가 먼저 신청해 뒀으면 서버가 바로 친구로 만들기 때문에, 결과를 알기 위해 목록을 다시 읽는다.
+     * 친구 신청. 항상 대기 상태로만 만들어지고, 상대가 수락해야 친구가 된다. 보낸 신청에 나타나도록 목록을 다시 읽는다.
      *
      * @param handle 상대 아이디.
      */

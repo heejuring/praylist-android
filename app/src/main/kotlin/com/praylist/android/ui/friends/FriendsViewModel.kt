@@ -11,6 +11,7 @@ import com.praylist.android.data.friend.FeedItem
 import com.praylist.android.data.friend.FriendRepository
 import com.praylist.android.data.friend.FriendRequestResponse
 import com.praylist.android.data.friend.FriendResponse
+import com.praylist.android.data.friend.PendingInvite
 import com.praylist.android.data.friend.UserSearchResponse
 import com.praylist.android.ui.common.runServerCall
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -73,11 +74,16 @@ data class FriendsUiState(
  * 친구 탭 ViewModel.
  *
  * @param repository 친구 저장소.
+ * @param pendingInvite 초대 링크로 앱이 열렸을 때 초대한 사람.
  */
 @HiltViewModel
 class FriendsViewModel
 @Inject
-constructor(private val repository: FriendRepository) : ViewModel() {
+constructor(private val repository: FriendRepository, private val pendingInvite: PendingInvite) :
+    ViewModel() {
+    /** 초대 링크를 눌러 들어왔을 때 초대한 사람의 아이디. 처리했으면 null. */
+    val inviterHandle: StateFlow<String?> = pendingInvite.handle
+
     private val search = MutableStateFlow(SearchState())
     private val tab = MutableStateFlow(FriendsTab.FEED)
     private val loadFailed = MutableStateFlow(false)
@@ -113,6 +119,17 @@ constructor(private val repository: FriendRepository) : ViewModel() {
         search.value = SearchState(query = value)
     }
 
+    /**
+     * 초대 링크를 눌러 들어온 경우: 초대한 사람을 검색해 보여 준다. 신청은 자동으로 하지 않고 본인이 버튼을 눌러야 한다.
+     *
+     * @param handle 초대한 사람의 아이디.
+     */
+    fun showInviter(handle: String) {
+        pendingInvite.clear()
+        setQuery(handle)
+        search()
+    }
+
     /** 입력된 아이디로 한 사람을 찾는다. */
     fun search() {
         val query = search.value.query.trim().removePrefix("@")
@@ -131,9 +148,21 @@ constructor(private val repository: FriendRepository) : ViewModel() {
         }
     }
 
-    /** 검색 결과의 사람에게 친구 신청. 끝나면 같은 아이디를 다시 검색해 버튼 상태를 맞춘다. */
+    /**
+     * 검색 결과의 사람에게 친구 신청. 끝나면 같은 아이디를 다시 검색해 버튼 상태를 맞춘다.
+     * 검색해 둔 사이 상대가 먼저 신청했으면 서버가 409 를 준다. 자동으로 친구가 되지 않으므로, 목록을 다시 읽어
+     * 받은 신청의 [수락]·[거절] 을 보여 주고 직접 고르게 한다.
+     */
     fun requestFriend(handle: String) {
-        act { repository.request(handle) }.invokeOnCompletion { search() }
+        act {
+            try {
+                repository.request(handle)
+            } catch (e: HttpException) {
+                if (e.code() != HTTP_CONFLICT) throw e
+                message.value = R.string.friend_request_conflict
+                repository.refresh()
+            }
+        }.invokeOnCompletion { search() }
     }
 
     /** @param requestId 받은 신청 수락. */
@@ -192,5 +221,6 @@ constructor(private val repository: FriendRepository) : ViewModel() {
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
         const val HTTP_NOT_FOUND = 404
+        const val HTTP_CONFLICT = 409
     }
 }

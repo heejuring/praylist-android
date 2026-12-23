@@ -16,11 +16,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
+import com.praylist.android.data.friend.PendingInvite
 import com.praylist.android.notification.AppNotifications
 import com.praylist.android.ui.PraylistApp
 import com.praylist.android.ui.theme.PraylistTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
+import javax.inject.Inject
 
 /**
  * 앱의 진입 액티비티.
@@ -30,6 +32,10 @@ import java.util.Locale
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    /** 초대 링크로 열렸을 때 초대한 사람을 친구 탭에 전달한다. */
+    @Inject
+    lateinit var pendingInvite: PendingInvite
+
     /**
      * 앱 안의 글은 모두 한국어 리소스뿐인데, Material 3 가 자기 리소스로 그리는 글(시간 입력의 "Hour/Minute" 라벨 등)은
      * 기기 언어를 따라가서 기기가 영어면 영어로 섞여 나왔다. 액티비티의 리소스 로케일을 한국어로 고정해 라이브러리 글도 한국어로 맞춘다.
@@ -52,6 +58,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // 화면 회전 등으로 다시 만들어질 때는 같은 링크를 또 처리하지 않는다.
+        if (savedInstanceState == null) pendingInvite.offer(intent.dataString)
         setContent {
             PraylistTheme {
                 PraylistApp(openNotifications = openNotifications)
@@ -68,6 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        pendingInvite.offer(intent.dataString)
         openNotifications.value = intent.getStringExtra(AppNotifications.EXTRA_TARGET) == AppNotifications.TARGET_NOTIFICATIONS
     }
 

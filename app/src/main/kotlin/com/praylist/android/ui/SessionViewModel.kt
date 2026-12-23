@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.praylist.android.data.auth.AuthRepository
 import com.praylist.android.data.friend.FriendRepository
+import com.praylist.android.data.friend.PendingInvite
 import com.praylist.android.data.notification.NotificationRepository
 import com.praylist.android.data.prayer.PrayerRepository
 import com.praylist.android.notification.PushTokenRegistrar
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
  * @param notificationRepository 로그아웃할 때 알림 목록을 비운다.
  * @param pushTokenRegistrar 로그인하면 푸시 토큰을 올리고, 로그아웃 직전에 내린다.
  * @param reminderScheduler 로그인하면 리마인더를 예약하고, 로그아웃하면 취소한다.
+ * @param pendingInvite 초대 링크로 열렸는지.
  */
 @HiltViewModel
 class SessionViewModel
@@ -41,7 +43,11 @@ constructor(
     private val notificationRepository: NotificationRepository,
     private val pushTokenRegistrar: PushTokenRegistrar,
     private val reminderScheduler: ReminderScheduler,
+    pendingInvite: PendingInvite,
 ) : ViewModel() {
+    /** 초대 링크로 열렸으면 초대한 사람의 아이디. 친구 탭으로 옮겨 가는 신호로만 쓰고, 처리는 친구 탭이 한다. */
+    val inviteHandle: StateFlow<String?> = pendingInvite.handle
+
     /**
      * 로그인 상태. 저장소를 처음 읽기 전에는 null(아무것도 그리지 않아 로그인 화면이 깜빡이지 않게 한다).
      *

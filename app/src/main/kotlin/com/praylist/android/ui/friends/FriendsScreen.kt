@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -69,14 +72,38 @@ import java.time.format.DateTimeFormatter
  * @param onPrayerClick 피드 카드 탭 → 친구 기도제목 상세.
  * @param onProfileClick 친구를 눌렀을 때 → 친구 프로필.
  * @param viewModel Hilt 가 넣어 준다.
+ * @param inviteViewModel 친구 초대 창. Hilt 가 넣어 준다.
  */
 @Composable
-fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, onProfileClick: (UserSummary) -> Unit, viewModel: FriendsViewModel = hiltViewModel()) {
+fun FriendsRoute(
+    onPrayerClick: (FeedItem) -> Unit,
+    onProfileClick: (UserSummary) -> Unit,
+    viewModel: FriendsViewModel = hiltViewModel(),
+    inviteViewModel: InviteViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // 탭에 들어올 때마다(다른 탭·상세에서 돌아올 때 포함) 서버에서 다시 읽는다. 상대가 그사이 신청을 수락했거나
     // 새 기도제목을 올렸을 수 있는데, ViewModel 은 탭을 오가도 살아 있어 init 만으로는 갱신되지 않는다(에뮬레이터 테스트에서 발견).
     LaunchedEffect(Unit) { viewModel.refresh() }
     val snackbar = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+    val inviterHandle by viewModel.inviterHandle.collectAsStateWithLifecycle()
+    // 초대 링크로 들어왔으면 초대한 사람을 찾아 준다. 결과 카드는 맨 위에 나오므로 목록을 위로 올린다.
+    LaunchedEffect(inviterHandle) {
+        inviterHandle?.let {
+            listState.scrollToItem(0)
+            viewModel.showInviter(it)
+        }
+    }
+    val invite by inviteViewModel.uiState.collectAsStateWithLifecycle()
+    invite.link?.let { InviteDialog(link = it, onDismiss = inviteViewModel::close) }
+    invite.error?.let { errorRes ->
+        val text = stringResource(errorRes)
+        LaunchedEffect(errorRes) {
+            snackbar.showSnackbar(text)
+            inviteViewModel.close()
+        }
+    }
     uiState.message?.let { messageRes ->
         val text = stringResource(messageRes)
         LaunchedEffect(messageRes) {
@@ -90,6 +117,7 @@ fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, onProfileClick: (UserSummary
         FriendsActions(
             onQueryChange = viewModel::setQuery,
             onSearch = viewModel::search,
+            onInvite = inviteViewModel::open,
             onRequest = viewModel::requestFriend,
             onAccept = viewModel::accept,
             onDecline = viewModel::decline,
@@ -103,6 +131,7 @@ fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, onProfileClick: (UserSummary
             onRetry = viewModel::refresh,
         ),
         snackbar = snackbar,
+        listState = listState,
     )
 }
 
@@ -111,6 +140,7 @@ fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, onProfileClick: (UserSummary
  *
  * @property onQueryChange 검색창 입력.
  * @property onSearch 검색 실행.
+ * @property onInvite 친구 초대 창 열기.
  * @property onRequest 친구 신청(아이디).
  * @property onAccept 신청 수락(신청 ID).
  * @property onDecline 신청 거절·취소(신청 ID).
@@ -126,6 +156,7 @@ fun FriendsRoute(onPrayerClick: (FeedItem) -> Unit, onProfileClick: (UserSummary
 data class FriendsActions(
     val onQueryChange: (String) -> Unit = {},
     val onSearch: () -> Unit = {},
+    val onInvite: () -> Unit = {},
     val onRequest: (String) -> Unit = {},
     val onAccept: (String) -> Unit = {},
     val onDecline: (String) -> Unit = {},
@@ -145,12 +176,19 @@ data class FriendsActions(
  * @param uiState 상태.
  * @param actions 동작.
  * @param snackbar 스낵바.
+ * @param listState 목록의 스크롤 위치.
  */
 @Composable
-fun FriendsScreen(uiState: FriendsUiState, actions: FriendsActions, snackbar: SnackbarHostState = remember { SnackbarHostState() }) {
+fun FriendsScreen(
+    uiState: FriendsUiState,
+    actions: FriendsActions,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    listState: LazyListState = rememberLazyListState(),
+) {
     val requests = uiState.requests.orEmpty()
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -164,6 +202,11 @@ fun FriendsScreen(uiState: FriendsUiState, actions: FriendsActions, snackbar: Sn
                 )
             }
             item { SearchSection(uiState.search, actions) }
+            item {
+                OutlinedButton(onClick = actions.onInvite, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.invite_button))
+                }
+            }
             if (requests.any { it.incoming }) {
                 item { SectionLabel(stringResource(R.string.requests_incoming_title)) }
                 items(requests.filter { it.incoming }, key = { "in-" + it.id }) { RequestRow(it, actions) }

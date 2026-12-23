@@ -117,6 +117,16 @@
     <string name="friends_search_button">찾기</string>
     <string name="friends_search_not_found">그런 아이디가 없어요</string>
     <string name="friends_search_failed">검색에 실패했어요. 연결을 확인해 주세요</string>
+    <string name="invite_button">친구 초대 링크 보내기</string>
+    <string name="invite_title">친구 초대</string>
+    <string name="invite_body">링크를 받은 친구가 누르면 나를 바로 찾아 친구 신청할 수 있어요.</string>
+    <string name="invite_message">프레이리스트에서 함께 기도해요 🙏\n%1$s</string>
+    <string name="invite_kakao">카카오톡으로 보내기</string>
+    <string name="invite_copy">링크 복사하기</string>
+    <string name="invite_other">다른 앱으로 보내기</string>
+    <string name="invite_copied">링크를 복사했어요</string>
+    <string name="invite_kakao_missing">카카오톡이 설치되어 있지 않아요</string>
+    <string name="invite_failed">초대 링크를 만들지 못했어요. 연결을 확인해 주세요</string>
     <string name="relation_request">친구 신청</string>
     <string name="relation_requested">신청됨</string>
     <string name="relation_accept">수락</string>
@@ -155,6 +165,7 @@
     <string name="profile_empty_body">친구가 “친구 공개”로 올린 기도 중인 기도제목이 여기에 와요</string>
     <string name="profile_not_friend">친구의 기도제목은 친구만 볼 수 있어요</string>
     <string name="profile_prayers_title">공개 기도제목</string>
+    <string name="friend_request_conflict">받은 신청을 먼저 확인해 주세요</string>
     <string name="friend_action_failed">처리에 실패했어요. 다시 시도해 주세요</string>
     <string name="unfriend_menu">친구 끊기</string>
     <string name="unfriend_confirm_title">친구를 끊을까요?</string>
